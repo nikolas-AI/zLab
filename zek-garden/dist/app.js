@@ -39,7 +39,7 @@ function open(page,arrived=false){
 
  if(page==='drawing'){open('projects');content.querySelector('[data-paint]').click();return}
  if(dialog.open)navigationHistory.push({nodes:[...content.childNodes],title:label.textContent,scroll:dialog.scrollTop,focus:document.activeElement});
- if(!dialog.open){returnFocus=document.activeElement;dialog.showModal()}content.className='';const names={about:'The journal / About Zek',projects:'The laptop / Zek’s workspace',art:'The art book / Works I’m looking at',research:'The papers / Research & experiments',drawing:'The sketchbook / Make something',contact:'Keep in touch',guide:'A little guide',resume:'Résumé / Education & interests'};label.textContent=names[page]||'Zek’s garden';({about,projects:desktop,art:artBook,research,drawing,contact,guide,resume}[page]||about)();dialog.scrollTop=0}
+ if(!dialog.open){returnFocus=document.activeElement;dialog.showModal()}content.className='';const names={about:'Sticky notes',projects:'The laptop / Zek’s workspace',art:'The art book / Works I’m looking at',research:'The papers / Research & experiments',drawing:'The sketchbook / Make something',contact:'Keep in touch',guide:'A little guide',resume:'Résumé / Education & interests'};label.textContent=names[page]||'Zek’s garden';({about,projects:desktop,art:artBook,research,drawing,contact,guide,resume}[page]||about)();dialog.scrollTop=0}
 function reader(pages,kind){
  let index=0,startX;
  function show(direction=0){
@@ -63,20 +63,25 @@ function reader(pages,kind){
 }
 dialog.addEventListener('keydown',e=>{if(content.querySelector('.reader')&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();content.querySelector(e.key==='ArrowRight'?'#later':'#prior').click()}});
 function about(){
- const entries=[
-  ['My journal','I’m Zek. I study computer science at Texas State University.'],
-  ['Mathematics','My minor is applied mathematics. I’m interested in the math behind intelligent systems.'],
-  ['What I study','How does changing the size of a gradient step affect what a neural network learns? That question led me to one of my experiments.'],
-  ['Outside the code','I love flowers and paintings. My art book collects works by artists I return to.']
- ];
- function page(i){
-  const [title,text]=entries[i];
-  const sheet=document.createElement('section');
-  sheet.className='ruled-page';
-  sheet.innerHTML='<h2>'+title+'</h2><p>'+text+'</p>'+'<small>'+String(i+1)+'</small>';
-  return sheet;
- }
- spreadReader(entries.length/2,page,'notebook');
+ content.innerHTML=`<form class="sticky-message"><h2>Leave Zek a note</h2>
+ <label>Your note<textarea name="note" required maxlength="800" rows="5"></textarea></label>
+ <label>Signature (optional)<input name="signature" maxlength="60"></label>
+ <button type="submit">Leave note</button><p role="status"></p></form>`;
+ const form=content.querySelector('form'),status=form.querySelector('[role=status]'),button=form.querySelector('button');
+ let id=crypto.randomUUID();
+ form.oninput=()=>{id=crypto.randomUUID();status.textContent=''};
+ form.onsubmit=async event=>{
+  event.preventDefault();if(button.disabled)return;
+  const note=form.elements.note,signature=form.elements.signature;
+  if(!note.value.trim()){note.focus();status.textContent='Write a note first.';return}
+  button.disabled=true;note.readOnly=signature.readOnly=true;status.textContent='Sending…';
+  try{
+   const response=await fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,note:note.value,signature:signature.value}),signal:AbortSignal.timeout(15000)});
+   if(!response.ok||!(await response.json()).saved)throw Error();
+   form.reset();id=crypto.randomUUID();status.textContent='Your note is on my desk. Thank you!';
+  }catch{status.textContent='Your note couldn’t be saved. Please try again.'}
+  finally{button.disabled=false;note.readOnly=signature.readOnly=false}
+ };
 }
 function spreadReader(count,page,kind){
  let spread=0,animation=null,touch=null;
@@ -975,4 +980,4 @@ function terminal(host){
 }
 function contact(){content.innerHTML=`<p class="eyebrow">Keep in touch</p><h2>Let’s compare notes.</h2><p class="lede">Interested in intelligent systems, mathematics, building software, or a painting worth looking at?</p><div class="links"><a class="primary" href="https://github.com/nikolas-AI" target="_blank" rel="noopener">Find me on GitHub</a><a class="primary" href="https://www.linkedin.com/in/prashant-subedi" target="_blank" rel="noopener">Connect on LinkedIn</a></div><button data-open="resume">View résumé information</button>`}
 function resume(){content.innerHTML=`<h2>Zek</h2><p class="lede">Computer Science undergraduate · Applied Mathematics minor</p><h3>Education</h3><p>Texas State University<br>Expected graduation: 2028</p><h3>Interests</h3><p>Artificial intelligence, machine learning, mathematics, and building software.</p><h3>Selected work</h3><p>${projects.slice(0,3).map(p=>escape(p.name)).join(' · ')}</p><p><a href="https://github.com/nikolas-AI">github.com/nikolas-AI</a></p><p class="muted">This is an education and project summary. A full résumé has not been supplied yet.</p><button id="download-summary" class="primary">Download profile summary</button>`;document.querySelector('#download-summary').onclick=()=>{const text='ZEK\n\nEDUCATION\nTexas State University\nComputer Science undergraduate\nMinor in Applied Mathematics\nExpected graduation: 2028\n\nINTERESTS\nArtificial intelligence, machine learning, mathematics, software, paintings, flowers.\n\nPROJECTS\n'+projects.map(p=>p.name+'\n'+p.url).join('\n\n')+'\n\nGitHub: https://github.com/nikolas-AI\n\nProfile summary; not a full resume.';const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='Zek-profile-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
-function guide(){content.innerHTML=`<h2>Everything has a place.</h2><p>The laptop holds my projects. The journal is about me. The art book is a collection of other artists’ paintings. The papers hold research and experiments. Open Sketchbook on the laptop to draw.</p><div class="links"><button data-open="projects">Open laptop</button><button data-open="about">Read journal</button><button data-open="art">Open art book</button><button data-open="research">Read research</button></div><h3>Getting around</h3><p>Use Tab to move between objects and controls, Enter to open them, and Escape to return to the garden. Project collections also support left and right arrow keys.</p><p>Drag to rotate the garden. The breeze follows your device’s reduced-motion preference.</p><p class="muted">The laptop is a Windows-inspired portfolio interface, not an operating system. No accounts or sign-in are needed. Drawings stay on your device.</p>`}
+function guide(){content.innerHTML=`<h2>Everything has a place.</h2><p>The laptop holds my projects. Leave a message on the sticky pad. The art book is a collection of other artists’ paintings. The papers hold research and experiments. Open Sketchbook on the laptop to draw.</p><div class="links"><button data-open="projects">Open laptop</button><button data-open="about">Leave a note</button><button data-open="art">Open art book</button><button data-open="research">Read research</button></div><h3>Getting around</h3><p>Use Tab to move between objects and controls, Enter to open them, and Escape to return to the garden. Project collections also support left and right arrow keys.</p><p>Drag to rotate the garden. The breeze follows your device’s reduced-motion preference.</p><p class="muted">The laptop is a Windows-inspired portfolio interface, not an operating system. No accounts or sign-in are needed. Drawings stay on your device.</p>`}

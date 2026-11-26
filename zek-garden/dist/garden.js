@@ -139,7 +139,40 @@ function paintScreen(){
 wallpaper.onload=paintScreen;wallpaper.src='images/desktop.webp';paintScreen();
 addEventListener('laptop-preferences',event=>{screenPrefs=event.detail;paintScreen()});
 function book(x,z,w,d,color,angle=0){const g=new THREE.Group();g.position.set(x,1.55,z);g.rotation.y=angle;g.userData.page=x<-.8?'about':z<0?'research':'art';scene.add(g);box(w,.065,d,mat(color),0,0,0,g);box(w-.025,.04,d-.025,mat('#f2edda'),.005,.005,0,g);box(w,.012,d,mat(color),0,.035,0,g);return g}
-book(-1.02,.13,.48,.64,'#3a5c47',-.12);book(1.03,.18,.55,.67,'#b85e3e',.14);const papers=book(.93,-.49,.5,.37,'#e6e5d7',-.1);for(let i=0;i<4;i++){let p=box(.49,.008,.36,mat('#fcfbf4'),.93,1.6+i*.012,-.49);p.rotation.y=-.1+i*.025}for(let i=0;i<5;i++)box(.33,.001,.006,mat('#a8afa6'),.92,1.65,-.57+i*.03);
+const stickyPad=new THREE.Group();stickyPad.userData.page='about';stickyPad.position.set(-1.02,1.45+.13/2+.009/2,.13);stickyPad.rotation.y=-.12;scene.add(stickyPad);
+for(let i=0;i<5;i++)box(.43,.009,.43,mat(i===4?'#ffed98':i%2?'#ead078':'#f7df88'),i*.001,i*.009,0,stickyPad);
+book(1.03,.18,.55,.67,'#b85e3e',.14);const papers=book(.93,-.49,.5,.37,'#e6e5d7',-.1);for(let i=0;i<4;i++){let p=box(.49,.008,.36,mat('#fcfbf4'),.93,1.6+i*.012,-.49);p.rotation.y=-.1+i*.025}for(let i=0;i<5;i++)box(.33,.001,.006,mat('#a8afa6'),.92,1.65,-.57+i*.03);
+// Brass reading lamp, tucked behind the research stack.
+const lamp=new THREE.Group();
+lamp.position.set(1.39,1.516,-.56);lamp.userData.page='lamp';scene.add(lamp);
+const brass=new THREE.MeshStandardMaterial({color:'#b39a66',metalness:.48,roughness:.32});
+const enamel=mat('#28594c',.32);
+function turned(profile,material,x,y){
+ const geometry=new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),36);
+ return mesh(geometry,material,x,y,0,lamp);
+}
+turned([[.001,0],[.128,0],[.133,.016],[.125,.035],[.085,.05],[.037,.057],[.001,.057]],brass,0,0);
+const arm=new THREE.CatmullRomCurve3([[0,.045,0],[0,.37,0],[-.015,.56,0],[-.09,.63,0],[-.19,.61,0],[-.22,.545,0]].map(v=>new THREE.Vector3(...v)));
+mesh(new THREE.TubeGeometry(arm,28,.015,10,false),brass,0,0,0,lamp);
+const shade=turned([[.178,0],[.181,.012],[.153,.051],[.105,.101],[.059,.132],[.032,.144],[.001,.144]],enamel,-.22,.404);
+shade.rotation.z=-.22;
+const lining=new THREE.MeshStandardMaterial({color:'#f7ddae',emissive:'#ffbe68',side:THREE.DoubleSide});
+const inner=turned([[.001,.137],[.055,.125],[.102,.094],[.148,.044],[.175,.004]],lining,-.22,.404);
+inner.rotation.z=shade.rotation.z;
+const rim=mesh(new THREE.TorusGeometry(.178,.006,8,40),brass,-.22,.404,0,lamp);
+rim.rotation.order='ZXY';rim.rotation.x=Math.PI/2;rim.rotation.z=shade.rotation.z;
+const bulbMaterial=new THREE.MeshStandardMaterial({color:'#fff1ce',emissive:'#ffcc83'});
+const bulb=sphere(-.22,.432,0,.041,bulbMaterial,lamp);bulb.scale.y=1.22;
+const readingLight=new THREE.SpotLight(0xffd297,0,1.7,.87,.63,2);
+readingLight.position.set(-.23,.399,0);readingLight.target.position.set(-.43,.065,.08);
+lamp.add(readingLight,readingLight.target);
+let lampOn=document.documentElement.dataset.appearance==='night';
+try{const saved=localStorage.getItem('zek.reading-lamp');if(saved!==null)lampOn=saved==='on'}catch{}
+let glow=Number(lampOn);
+function setLampGlow(delta){
+ glow=reduce.matches?Number(lampOn):THREE.MathUtils.damp(glow,Number(lampOn),10,delta/1000);
+ readingLight.intensity=glow*.84;bulbMaterial.emissiveIntensity=glow*2.4;lining.emissiveIntensity=glow*.68;
+}
 const vase=mesh(new THREE.LatheGeometry([new THREE.Vector2(.075,0),new THREE.Vector2(.12,.07),new THREE.Vector2(.09,.23),new THREE.Vector2(.045,.29),new THREE.Vector2(.05,.31)],24),mat('#e5e4d4',.25),-1.25,1.54,-.48);
 // Place each cut stem just inside the mouth. Its first leaf starts above the lip.
 const blushPetals=petalMats[3].clone();
@@ -149,12 +182,30 @@ for(const [offset,height,color,tilt,size,material] of [[-.014,.44,2,.39,.74],[.0
  bloom.position.y=vase.position.y+.29;
  bloom.rotation.z=tilt;
 }
-const pencil=mesh(new THREE.CylinderGeometry(.018,.018,.42,6),mat('#c8a047'),-.63,1.56,.3);pencil.rotation.z=Math.PI/2;pencil.rotation.y=.3;
+// Rest a flat face of the hexagonal barrel directly on the last sheet.
+const pencil=new THREE.Group();
+const barrelRadius=.016, restingHeight=barrelRadius*Math.cos(Math.PI/6);
+const sheetTop=4*.009+.009/2;
+pencil.position.set(.004,sheetTop+restingHeight,0);
+pencil.rotation.order='YXZ';pencil.rotation.y=-.62;pencil.rotation.z=Math.PI/2;
+stickyPad.add(pencil);
+function pencilSection(start,end,rStart,rEnd,sides,material){
+ return mesh(new THREE.CylinderGeometry(rEnd,rStart,end-start,sides),material,0,(start+end)/2,0,pencil);
+}
+const lacquer=mat('#dfa32d',.4),cedar=mat('#dbb481'),graphite=mat('#302f32',.35);
+const ferrule=new THREE.MeshStandardMaterial({color:'#c4beb3',metalness:.64,roughness:.32});
+pencilSection(-.161,.147,barrelRadius,barrelRadius,6,lacquer);
+pencilSection(.147,.185,barrelRadius,.004,6,cedar);
+pencilSection(.185,.198,.004,0,6,graphite);
+pencilSection(-.19,-.161,restingHeight,restingHeight,16,ferrule);
+for(const y of [-.185,-.168])pencilSection(y,y+.002,restingHeight,restingHeight,16,mat('#847d70'));
+pencilSection(-.211,-.19,.012,restingHeight,16,mat('#bc7976'));
+
 laptop.userData.page='projects';
 // Batch static botanical geometry into GPU instances; preserve a few live stems for the breeze.
 scene.updateMatrixWorld(true);const batches=new Map();scene.traverse(o=>{if(!o.isMesh)return;let p=o.parent,wind=false;while(p){if(p.userData.page)return;if(p.userData.wind)wind=true;p=p.parent}o.userData.wind=wind;const key=o.geometry.uuid+o.material.uuid+wind;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o)});for(const list of batches.values()){if(list.length<4)continue;const instances=new THREE.InstancedMesh(list[0].geometry,list[0].userData.wind?windMaterial(list[0].material):list[0].material,list.length);instances.castShadow=true;instances.receiveShadow=true;list.forEach((m,i)=>{instances.setMatrixAt(i,m.matrixWorld);m.removeFromParent()});scene.add(instances)}renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-const points=[['about','Read my journal',new THREE.Vector3(-1.05,1.6,.32),-55,25],['projects','Open laptop',new THREE.Vector3(-.15,2.18,-.23),0,-28],['art','Open art book',new THREE.Vector3(1.05,1.6,.35),65,25],['research','Research papers',new THREE.Vector3(.99,1.65,-.52),70,-27]];
-laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){if(zoom>=1.60)return null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page)labels.querySelector(`[data-open="${page}"]`).click()});let overLaptop=false;
+const points=[['about','Leave a note',new THREE.Vector3(-1.05,1.6,.32),-55,25],['projects','Open laptop',new THREE.Vector3(-.15,2.18,-.23),0,-28],['art','Open art book',new THREE.Vector3(1.05,1.6,.35),65,25],['research','Research papers',new THREE.Vector3(.99,1.65,-.52),70,-27],['lamp','Desk lamp',new THREE.Vector3(1.17,2.11,-.56),53,-52]];
+laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){if(zoom>=1.60)return null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page==='lamp')labels.querySelector('[data-lamp]').click();else if(page)labels.querySelector(`[data-open="${page}"]`).click()});let overLaptop=false;
 renderer.domElement.addEventListener('pointermove',event=>{
  const page=objectPage(event);
  overLaptop=page==='projects'&&event.pointerType!=='touch'&&!event.buttons;
@@ -170,7 +221,11 @@ for(const eventName of ['pointerover','pointerout']){
   }
  });
 }
-for(const [id,text,pos,ox,oy] of points){const el=document.createElement('button');el.className='hotspot';el.textContent=text;el.dataset.open=id;labels.append(el);points.find(p=>p[0]===id).push(el)}
+for(const [id,text,pos,ox,oy] of points){const el=document.createElement('button');el.className='hotspot';el.textContent=text;if(id==='lamp'){
+ el.dataset.lamp='';el.setAttribute('aria-pressed',String(lampOn));
+ el.onclick=()=>{lampOn=!lampOn;el.setAttribute('aria-pressed',String(lampOn));try{localStorage.setItem('zek.reading-lamp',lampOn?'on':'off')}catch{}};
+}else el.dataset.open=id;
+labels.append(el);points.find(p=>p[0]===id).push(el)}
 function resize(){let w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 function position(){labels.hidden=zoom>.76;const mobile=innerWidth<760;const radius=(mobile?18.5:12.7)*zoom;camera.position.set(Math.sin(angle)*radius, (mobile?12.5:8.3)*zoom*elevation,Math.cos(angle)*radius);target.set(mobile?0:-.65,mobile?1.35:1.1,0);camera.lookAt(target);camera.updateMatrixWorld();for(const [id,text,pos,ox,oy,el] of points){const v=pos.clone().project(camera);el.style.left=((v.x*.5+.5)*mount.clientWidth+ox*(mobile?.55:1))+'px';el.style.top=((-v.y*.5+.5)*mount.clientHeight+oy)+'px'}}
 document.querySelector('#reset').onclick=()=>{angle=.13;zoom=1;elevation=1;updateFooter();position();renderer.render(scene,camera)};
@@ -266,7 +321,7 @@ function animate(time){
  const delta=time-last;
  if(!flight&&delta<32)return;
  last=time;
- lightGarden(delta);
+ lightGarden(delta);setLampGlow(delta);
  if(!paused)windTime.value+=Math.min(delta,80)/1000;
  const focused=document.activeElement;
  const highlight=!savedView&&(overLaptop||desktopControlHover||focused===entry||focused?.matches('#hotspots [data-open="projects"]:focus-visible'));

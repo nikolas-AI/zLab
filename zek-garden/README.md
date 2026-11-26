@@ -25,3 +25,7 @@ Software/personal portfolio. User-directed white 3D world, garden, and desk repl
 ## November 26 refinement
 
 Curved petal and leaf surfaces, layered flower heads, bent stems, and clustered planting replace the original flattened-sphere flowers. Interactive desk groups are excluded from static batching to preserve raycast navigation. Mobile object controls use a wrapping dock, and research/drawing also appear in direct navigation. The laptop uses a blue desktop palette. JavaScript syntax checks passed; rendered browser verification was blocked by a local connection timeout. The retained hosting project returned project_not_found; no replacement project was created.
+
+## Visitor notes
+Run `python -m pip install -r requirements.txt` and `python notes_server.py` from the project directory. Open http://127.0.0.1:5174. Notes are appended to `private/Visitor notes.xlsx`. Open a copy for reading if Excel locks the original.
+For public hosting, serve the same application with `waitress-serve --listen=0.0.0.0:8000 notes_server:app` behind HTTPS. Set `ZEK_NOTES_DIR` to a private persistent directory shared by the server processes. Serve only the application, never the project root. A static-only preview cannot collect submissions. Back up the workbook.

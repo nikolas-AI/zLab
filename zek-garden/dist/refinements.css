@@ -240,3 +240,14 @@ header,.garden .intro,.garden .intro p,.garden .education,.garden-note p,.garden
 [data-appearance=night] #sheet .reader{color:#28332b}
 [data-appearance=night] .sheet-heading button:hover{background:#374a56}
 @media(prefers-reduced-motion:reduce){.night-sky,.night-sky i,#night-toggle svg>*,header,.garden .intro,.garden .intro p,.garden .education,.garden-note p,.garden .view-controls,.garden footer,.garden .camera-hint{animation:none;transition:none}}
+
+.hotspot[data-lamp][aria-pressed=true]::before{background:#e7b557;box-shadow:0 0 5px #efb449}
+
+.sticky-message{box-sizing:border-box;max-width:380px;margin:8px auto;padding:24px;background:#fff0a7;color:#3a3729;box-shadow:1px 3px #e0c871,2px 6px #e8d58d,0 8px 14px #28271c22}
+.sticky-message h2{font:1.6rem/1.2 Georgia,serif;margin:0 0 14px}
+.sticky-message label{display:grid;gap:4px;margin-bottom:12px;font-size:.84rem}
+.sticky-message :is(input,textarea){box-sizing:border-box;width:100%;padding:7px;border:0;border-bottom:1px solid #b8a25e;background:#fff8ce;color:#383424;font:1rem/1.45 Georgia,serif}
+.sticky-message textarea{resize:vertical}
+.sticky-message button{background:#345844;color:#fff}
+.sticky-message p{margin:8px 0 0;font-size:.85rem}
+#sheet:has(.sticky-message){width:min(440px,94vw)}
