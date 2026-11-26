@@ -1,0 +1,6 @@
+.taste-skill/
+shots/
+node_modules/
+*.zip
+*.log
+.openai/
