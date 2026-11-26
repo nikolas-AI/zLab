@@ -140,7 +140,7 @@ laptop.userData.page='projects';
 // Batch static botanical geometry into GPU instances; preserve a few live stems for the breeze.
 scene.updateMatrixWorld(true);const batches=new Map();scene.traverse(o=>{if(!o.isMesh)return;let p=o.parent,wind=false;while(p){if(p.userData.page)return;if(p.userData.wind)wind=true;p=p.parent}o.userData.wind=wind;const key=o.geometry.uuid+o.material.uuid+wind;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o)});for(const list of batches.values()){if(list.length<4)continue;const instances=new THREE.InstancedMesh(list[0].geometry,list[0].userData.wind?windMaterial(list[0].material):list[0].material,list.length);instances.castShadow=true;instances.receiveShadow=true;list.forEach((m,i)=>{instances.setMatrixAt(i,m.matrixWorld);m.removeFromParent()});scene.add(instances)}renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 const points=[['about','Read my journal',new THREE.Vector3(-1.05,1.6,.32),-55,25],['projects','Open laptop',new THREE.Vector3(-.15,2.18,-.23),0,-28],['art','Open art book',new THREE.Vector3(1.05,1.6,.35),65,25],['research','Research papers',new THREE.Vector3(.99,1.65,-.52),70,-27]];
-laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page)labels.querySelector(`[data-open="${page}"]`).click()});let overLaptop=false;
+laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){if(zoom>=1.60)return null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page)labels.querySelector(`[data-open="${page}"]`).click()});let overLaptop=false;
 renderer.domElement.addEventListener('pointermove',event=>{
  const page=objectPage(event);
  overLaptop=page==='projects'&&event.pointerType!=='touch'&&!event.buttons;
@@ -172,8 +172,20 @@ const pointers=new Map();
 let dragged=false, travel=0;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const garden=mount.closest('.garden');
+const clouds=document.createElement('div');
+clouds.className='distance-clouds';
+clouds.setAttribute('aria-hidden','true');
+mount.append(clouds);
+function setCloudCover(distance){
+ const progress=clamp((distance-1.12)/(1.65-1.12),0,1);
+ const cover=progress*progress*(3-2*progress);
+ clouds.classList.toggle('gathering',cover>Number(clouds.style.opacity));
+ clouds.style.opacity=String(cover);
+ clouds.style.transform='scale('+(1.13-.13*cover)+')';
+}
 const lowerCopy=garden.querySelectorAll('footer,.garden-note,.camera-hint');
 function updateFooter(){
+ setCloudCover(zoom);
  const t=clamp((zoom-.64)/.36,0,1);
  garden.style.setProperty('--footer-opacity',String(t*t*(3-2*t)));
  for(const element of lowerCopy)element.inert=t===0;
@@ -213,6 +225,7 @@ window.gardenLaptop={
  enter(done){
   if(flight||savedView)return false;
   position();
+  setCloudCover(1);
   savedView={position:camera.position.clone(),aim:target.clone()};
   const center=screen.getWorldPosition(new THREE.Vector3());
   const normal=screen.getWorldDirection(new THREE.Vector3());
@@ -229,7 +242,7 @@ window.gardenLaptop={
  leave(){
   if(!savedView)return;
   const view=savedView;
-  moveCamera(view.position,view.aim,()=>{savedView=null;position()});
+  moveCamera(view.position,view.aim,()=>{savedView=null;setCloudCover(zoom);position()});
   if(reduce.matches)advanceFlight(performance.now());
  }
 };
