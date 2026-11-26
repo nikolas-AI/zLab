@@ -1,8 +1,74 @@
 [
-  {"name":"AImigos / Zorads","url":"https://github.com/nikolas-AI/Zorads-HckTx","summary":"Group conversations with AI companions, built for HackTX.","language":"TypeScript · Next.js · Supabase","problem":"AI answers often sit outside a group's conversation, requiring repeated copying and losing shared context.","contribution":"Featured on Zek's GitHub profile. Individual responsibilities are not documented in the public README.","approach":"Next.js and React provide the chat interface. Supabase stores conversations and delivers live updates; Gemini responds with room-specific context.","results":"The repository documents persistent group chats, private AI chats, customizable companions, and explicit AI mentions. No measured user outcomes are published.","lessons":"Personal reflections are not yet documented. The README explains limits around anonymous browser identity and request-bound AI generation."},
-  {"name":"Normalized Gradient Descent","url":"https://github.com/nikolas-AI/Normalized-GD","summary":"Reproducing neural-network optimization experiments from a research paper.","language":"Python · Machine learning","problem":"Examine how normalized and stochastic normalized gradient descent behave in two-layer neural networks.","contribution":"The repository implements a reproduction of experiments from Taheri and Thrampoulidis (2023). Individual contribution details are not separately documented.","approach":"Run experiments on MNIST digits 0 and 1, synthetic Gaussian-mixture data, and stochastic NGD, with seeded smoke runs.","results":"Three figure-reproduction entry points are provided. The README describes expected qualitative behavior; it does not report independently validated benchmark metrics.","lessons":"Personal reflections are not yet documented. The project offers a concrete route from optimization theory to reproducible experiments."},
-  {"name":"Care in Action / CIMT","url":"https://github.com/nikolas-AI/CIMT","summary":"Helping community clinics communicate the scale of their work.","language":"JavaScript · HTML · CSS","problem":"Clinics need a consistent way to summarize services and donated time for reports and community conversations.","contribution":"Featured on Zek's GitHub profile. The README describes the application, but does not assign individual responsibilities.","approach":"A five-step browser workflow applies published reference rates to aggregate volunteer hours or service counts, then prepares a summary and exports.","results":"The documented app includes rate breakdowns, references, copyable summaries, and export actions. Estimates represent activity value, not measured patient outcomes or financial returns.","lessons":"Personal reflections are not yet documented. The README emphasizes transparent assumptions and keeping patient-level information out of the tool."},
-  {"name":"PCQA Annotation Assistant","url":"https://github.com/nikolas-AI/UI4ANOT","summary":"A desktop workspace for comparing and annotating 3D point clouds.","language":"Python · Open3D · Tkinter","problem":"Subjective point-cloud quality assessment requires repeated visual comparisons and structured record keeping.","contribution":"The project is featured on Zek's GitHub profile. Individual responsibilities are not separately documented in the README.","approach":"Pair Open3D viewers with a Tkinter annotation form, CSV-driven sessions, synchronized cameras, and Excel output.","results":"Documented capabilities include viewer recovery, automatic workbook updates, and resumable sessions. No measured time-saving study is reported.","lessons":"Personal reflections are not yet documented. Recovery controls and session persistence are explicit parts of the workflow."},
-  {"name":"Galactic Mayhem","url":"https://github.com/nikolas-AI/Galactic_Mayhem","summary":"A Python arcade game, featured in Zek's project collection.","language":"Python","problem":"Create an interactive arcade-game experience.","contribution":"Featured on Zek's GitHub profile. Specific implementation responsibilities were not available in the retrieved documentation.","approach":"Python game development. Further technical details are not documented in the available profile summary.","results":"A public project repository is linked from Zek's profile. Gameplay metrics and release results are not documented in the retrieved sources.","lessons":"Personal reflections are not yet documented."},
-  {"name":"Forrest Gump","url":"https://github.com/nikolas-AI/Forrest_Gump","summary":"A jump-and-dodge runner made with Python and Pygame.","language":"Python · Pygame","problem":"Build a runner in which players avoid obstacles and try to improve their distance score.","contribution":"Featured on Zek's GitHub profile. Individual responsibilities are not separately documented.","approach":"Keyboard movement and jumping, obstacle collisions, increasing difficulty, and distance-based scoring.","results":"The README documents endless play, high-score tracking, and sound effects. No player study or performance benchmark is published.","lessons":"Personal reflections are not yet documented."}
+  {
+    "name": "AImigos / Zorads",
+    "url": "https://github.com/nikolas-AI/Zorads-HckTx",
+    "summary": "Group conversations with AI companions, built for HackTX.",
+    "language": "TypeScript · Next.js · Supabase",
+    "problem": "AI answers often sit outside a group's conversation, requiring repeated copying and losing shared context.",
+    "contribution": "Featured on Zek's GitHub profile. Individual responsibilities are not documented in the public README.",
+    "approach": "Next.js and React provide the chat interface. Supabase stores conversations and delivers live updates; Gemini responds with room-specific context.",
+    "results": "The repository documents persistent group chats, private AI chats, customizable companions, and explicit AI mentions. No measured user outcomes are published.",
+    "lessons": "Personal reflections are not yet documented. The README explains limits around anonymous browser identity and request-bound AI generation.",
+    "folder": "Applications"
+  },
+  {
+    "name": "Normalized Gradient Descent",
+    "url": "https://github.com/nikolas-AI/Normalized-GD",
+    "summary": "Reproducing neural-network optimization experiments from a research paper.",
+    "language": "Python · Machine learning",
+    "problem": "Examine how normalized and stochastic normalized gradient descent behave in two-layer neural networks.",
+    "contribution": "The repository implements a reproduction of experiments from Taheri and Thrampoulidis (2023). Individual contribution details are not separately documented.",
+    "approach": "Run experiments on MNIST digits 0 and 1, synthetic Gaussian-mixture data, and stochastic NGD, with seeded smoke runs.",
+    "results": "Three figure-reproduction entry points are provided. The README describes expected qualitative behavior; it does not report independently validated benchmark metrics.",
+    "lessons": "Personal reflections are not yet documented. The project offers a concrete route from optimization theory to reproducible experiments.",
+    "folder": "Research and AI"
+  },
+  {
+    "name": "Care in Action / CIMT",
+    "url": "https://github.com/nikolas-AI/CIMT",
+    "summary": "Helping community clinics communicate the scale of their work.",
+    "language": "JavaScript · HTML · CSS",
+    "problem": "Clinics need a consistent way to summarize services and donated time for reports and community conversations.",
+    "contribution": "Featured on Zek's GitHub profile. The README describes the application, but does not assign individual responsibilities.",
+    "approach": "A five-step browser workflow applies published reference rates to aggregate volunteer hours or service counts, then prepares a summary and exports.",
+    "results": "The documented app includes rate breakdowns, references, copyable summaries, and export actions. Estimates represent activity value, not measured patient outcomes or financial returns.",
+    "lessons": "Personal reflections are not yet documented. The README emphasizes transparent assumptions and keeping patient-level information out of the tool.",
+    "folder": "Applications"
+  },
+  {
+    "name": "PCQA Annotation Assistant",
+    "url": "https://github.com/nikolas-AI/UI4ANOT",
+    "summary": "A desktop workspace for comparing and annotating 3D point clouds.",
+    "language": "Python · Open3D · Tkinter",
+    "problem": "Subjective point-cloud quality assessment requires repeated visual comparisons and structured record keeping.",
+    "contribution": "The project is featured on Zek's GitHub profile. Individual responsibilities are not separately documented in the README.",
+    "approach": "Pair Open3D viewers with a Tkinter annotation form, CSV-driven sessions, synchronized cameras, and Excel output.",
+    "results": "Documented capabilities include viewer recovery, automatic workbook updates, and resumable sessions. No measured time-saving study is reported.",
+    "lessons": "Personal reflections are not yet documented. Recovery controls and session persistence are explicit parts of the workflow.",
+    "folder": "Research and AI"
+  },
+  {
+    "name": "Galactic Mayhem",
+    "url": "https://github.com/nikolas-AI/Galactic_Mayhem",
+    "summary": "A Python arcade game, featured in Zek's project collection.",
+    "language": "Python",
+    "problem": "Create an interactive arcade-game experience.",
+    "contribution": "Featured on Zek's GitHub profile. Specific implementation responsibilities were not available in the retrieved documentation.",
+    "approach": "Python game development. Further technical details are not documented in the available profile summary.",
+    "results": "A public project repository is linked from Zek's profile. Gameplay metrics and release results are not documented in the retrieved sources.",
+    "lessons": "Personal reflections are not yet documented.",
+    "folder": "Games"
+  },
+  {
+    "name": "Forrest Gump",
+    "url": "https://github.com/nikolas-AI/Forrest_Gump",
+    "summary": "A jump-and-dodge runner made with Python and Pygame.",
+    "language": "Python · Pygame",
+    "problem": "Build a runner in which players avoid obstacles and try to improve their distance score.",
+    "contribution": "Featured on Zek's GitHub profile. Individual responsibilities are not separately documented.",
+    "approach": "Keyboard movement and jumping, obstacle collisions, increasing difficulty, and distance-based scoring.",
+    "results": "The README documents endless play, high-score tracking, and sound effects. No player study or performance benchmark is published.",
+    "lessons": "Personal reflections are not yet documented.",
+    "folder": "Games"
+  }
 ]

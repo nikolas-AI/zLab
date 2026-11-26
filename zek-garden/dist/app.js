@@ -20,65 +20,32 @@ function open(page){
  if(page==='drawing'){open('projects');content.querySelector('[data-paint]').click();return}
  if(dialog.open)navigationHistory.push({nodes:[...content.childNodes],title:label.textContent,scroll:dialog.scrollTop,focus:document.activeElement});
  if(!dialog.open){returnFocus=document.activeElement;dialog.showModal()}content.className='';const names={about:'The journal / About Zek',projects:'The laptop / Zek’s workspace',art:'The art book / Works I’m looking at',research:'The papers / Research & experiments',drawing:'The sketchbook / Make something',contact:'Keep in touch',guide:'A little guide',resume:'Résumé / Education & interests'};label.textContent=names[page]||'Zek’s garden';({about,projects:desktop,art:artBook,research,drawing,contact,guide,resume}[page]||about)();dialog.scrollTop=0}
-// Cylindrical arc-length mapping, as described in Microsoft's Project Austin.
+// Keep the printed face intact. Only the silhouette and blank reverse move.
 function curl(leaf, departing, direction) {
- const width = leaf.clientWidth, height = leaf.clientHeight;
- if (!width || !height) return;
+ const width=leaf.clientWidth, height=leaf.clientHeight;
+ if(!width||!height)return;
  departing.querySelector('.turning-sheet')?.remove();
- const stage = document.createElement('div');
- stage.className = 'turning-sheet';
- stage.inert = true;
- stage.setAttribute('aria-hidden', 'true');
- leaf.append(stage);
-
- // Slice perpendicular to the curl axis so the bottom corner lifts first.
- const nx = direction * .9781476, ny = .2079117;
- const origin = direction > 0 ? 0 : -width * Math.abs(nx);
- const span = Math.abs(nx) * width + ny * height;
- const count = 32, step = span / count, radius = Math.min(width * .15, 96);
- const pieces = [];
- for (let i = 0; i < count; i++) {
-  const low = origin + i * step, high = low + step + .45;
-  const piece = document.createElement('div');
-  piece.className = 'curl-panel';
-  const x = (distance, y) => (distance - ny * y) / nx + 'px';
-  const mask = 'polygon('+x(low,0)+' 0,'+x(high,0)+' 0,'+x(high,height)+' 100%,'+x(low,height)+' 100%)';
-  const front = departing.cloneNode(true);
-  front.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-  const reverse = document.createElement('div');
-  reverse.className = 'paper-reverse';
-  front.style.clipPath = reverse.style.clipPath = mask;
-  piece.append(front, reverse);
-  stage.append(piece);
-  pieces.push(piece);
- }
-
- // The flat, curved, and overturned portions meet with matching tangents.
- function sample(distance, axis) {
-  const arc = Math.max(0, distance - axis);
-  if (!arc) return [distance, 0];
-  const angle = Math.min(Math.PI, arc / radius);
-  return [axis + radius * Math.sin(angle) - Math.max(0, arc - Math.PI * radius),
-          radius * (1 - Math.cos(angle))];
- }
- const start = performance.now();
- function frame(now) {
-  if (!stage.isConnected) return;
-  const t = Math.min(1, (now - start) / 1650);
-  const smooth = t*t*(3-2*t);
-  const axis = origin + span - smooth*(span + Math.PI*radius + ny*height);
-  for (let i=0;i<count;i++) {
-   const low=origin+i*step;
-   const [u,z]=sample(low,axis), [v,h]=sample(low+step,axis);
-   const stretch=(v-u)/step-1, slope=(h-z)/step;
-   const shift=u-low-stretch*low;
-   const m=[1+stretch*nx*nx,stretch*nx*ny,slope*nx,0,
-            stretch*nx*ny,1+stretch*ny*ny,slope*ny,0,
-            -slope*nx,-slope*ny,1+stretch,0,
-            nx*shift,ny*shift,z-slope*low,1];
-   pieces[i].style.transform='matrix3d('+m.join(',')+')';
-   pieces[i].style.setProperty('--shade', String(1-.18*Math.abs(slope)));
-  }
+ const stage=document.createElement('div');
+ stage.className='turning-sheet continuous-turn';
+ stage.inert=true;stage.setAttribute('aria-hidden','true');
+ const ns='http://www.w3.org/2000/svg';
+ const reverse=document.createElementNS(ns,'svg');
+ reverse.setAttribute('viewBox','0 0 '+width+' '+height);
+ reverse.setAttribute('preserveAspectRatio','none');
+ reverse.innerHTML='<defs><linearGradient id="curl-tone"><stop stop-color="#bbb09d"/><stop offset=".32" stop-color="#ede5d5"/><stop offset=".74" stop-color="#fffcf4"/><stop offset="1" stop-color="#d6cbb9"/></linearGradient></defs><path fill="url(#curl-tone)"/>';
+ const fold=reverse.querySelector('path'),tone=reverse.querySelector('linearGradient');
+ if(direction<0)tone.setAttribute('gradientTransform','rotate(180 .5 .5)');
+ stage.append(departing,reverse);leaf.append(stage);
+ const start=performance.now();
+ function frame(now){
+  if(!stage.isConnected){stage.remove();return}
+  const t=Math.min(1,Math.max(0,(now-start)/1550));
+  const progress=t*t*(3-2*t),lift=Math.sin(Math.PI*progress);
+  const edge=width*(1-progress), top=edge+width*.17*lift,bottom=edge-width*.17*lift;
+  const x=value=>direction>0?value:width-value;
+  const boundary='M '+x(top)+' 0 Q '+x(edge+width*.09*lift)+' '+height*.48+' '+x(bottom)+' '+height;
+  departing.style.clipPath='path("'+boundary+' L '+x(0)+' '+height+' L '+x(0)+' 0 Z")';
+  fold.setAttribute('d',boundary+' Q '+x(edge-width*.37*lift)+' '+height*.72+' '+x(top)+' 0 Z');
   if(t<1)requestAnimationFrame(frame);else stage.remove();
  }
  frame(start);
@@ -113,9 +80,9 @@ try {
  for(const [name,values] of Object.entries(optionSets)) if(values.includes(saved[name])) preferences[name]=saved[name];
 } catch {}
 function desktop(){
- const apps=[['projects','Projects','folder'],['drawing','Sketchbook','paint'],['settings','Settings','gear']];
+ const apps=[['projects','File Explorer','folder'],['drawing','Sketchbook','paint'],['settings','Settings','gear']];
  const icons=apps.map(([page,name,icon])=>'<button '+(page==='projects'?'data-files':page==='drawing'?'data-paint':page==='settings'?'data-settings':'data-open="'+page+'"')+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
- content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">−</button><button id="max" aria-label="Toggle maximized window">□</button><button id="dismiss" aria-label="Close Explorer">×</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="quick" aria-label="Quick settings" aria-expanded="false">&#9788;</button><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
+ content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="quick" aria-label="Quick settings" aria-expanded="false">&#9788;</button><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
  const explorer=content.querySelector('.explorer'),menu=content.querySelector('.launcher'),start=content.querySelector('#start');
  const shell=content.querySelector('.windows');
  const flyout=document.createElement('aside');
@@ -172,16 +139,17 @@ function desktop(){
  };
  caption.onlostpointercapture=()=>grab=null;
  caption.ondblclick=event=>{if(!event.target.closest('button'))shell.querySelector('#max').click()};
+ menu.querySelector('.exit-laptop').onclick=()=>dialog.close();
  const search=menu.querySelector('.app-search');
  function filterApps(){
   const term=search.value.trim().toLowerCase();
-  const buttons=[...menu.querySelectorAll('button')];
+  const buttons=[...menu.querySelectorAll('div > button')];
   buttons.forEach(button=>button.hidden=!button.textContent.toLowerCase().includes(term));
   menu.querySelector('.empty-search').hidden=buttons.some(button=>!button.hidden);
  }
  search.oninput=filterApps;
  search.onkeydown=event=>{
-  if(event.key==='Enter')menu.querySelector('button:not([hidden])')?.click();
+  if(event.key==='Enter')menu.querySelector('div > button:not([hidden])')?.click();
  };
  shell.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!menu.hidden){event.preventDefault();event.stopPropagation();toggleMenu(false);start.focus()}
@@ -214,6 +182,7 @@ function desktop(){
  menu.addEventListener('click',event=>{if(event.target.closest('[data-open]'))toggleMenu(false)});
  let activeApp='';
  const sessions=new Map();
+ const directory={folder:null,project:null,file:null};
  const pane=content.querySelector('#project-window');
  function launch(app){
   toggleMenu(false);explorer.hidden=false;
@@ -226,27 +195,93 @@ function desktop(){
    pane.onkeydown=null;
    const saved=sessions.get(app);
    if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
-   else if(paint)drawing(pane);else if(app==='settings')settings(pane);else renderProjects();
+   else if(paint)drawing(pane);else if(app==='settings')settings(pane);else renderDirectory();
    if(app==='settings')pane.querySelectorAll('select').forEach(select=>select.value=preferences[select.name]);
   }
   for(const [key,selector] of Object.entries({settings:'[data-settings]',projects:'[data-files]',drawing:'[data-paint]'}))
    shell.querySelector('.winbar '+selector).setAttribute('aria-pressed',String(key===app));
-  content.querySelector('#window-back').focus();
+  explorer.querySelector('.path').hidden=app!=='projects';
+  if(app==='projects')updateAddress();
+  content.querySelector('#min').focus();
  }
  content.querySelectorAll('[data-files]').forEach(button=>button.onclick=()=>launch('projects'));
  content.querySelectorAll('[data-paint]').forEach(button=>button.onclick=()=>launch('drawing'));
  content.querySelectorAll('[data-settings]').forEach(button=>button.onclick=()=>launch('settings'));
  function windowBack(){
-  if(pane.querySelector('.details')){renderProjects();return}
+  if(activeApp==='projects'){
+   if(directory.file!==null)directory.file=null;
+   else if(directory.project!==null)directory.project=null;
+   else if(directory.folder!==null)directory.folder=null;
+   else{explorer.hidden=true;content.querySelector('[data-files]').focus();return}
+   renderDirectory();return;
+  }
   explorer.hidden=true;content.querySelector(activeApp==='drawing'?'[data-paint]':activeApp==='settings'?'[data-settings]':'[data-files]').focus();
  }
  content.querySelector('#window-back').onclick=windowBack;
  content.querySelector('#min').onclick=()=>{explorer.hidden=true;content.querySelector('.winbar [data-files]').focus()};
- content.querySelector('#dismiss').onclick=()=>{sessions.delete(activeApp);shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
- content.querySelector('#max').onclick=()=>explorer.classList.toggle('maximized');
+ content.querySelector('#dismiss').onclick=()=>{if(activeApp==='projects')Object.assign(directory,{folder:null,project:null,file:null});sessions.delete(activeApp);shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
+ const maximize=content.querySelector('#max');
+ maximize.onclick=()=>{
+  const full=explorer.classList.toggle('maximized');
+  maximize.innerHTML=full?'&#x2750;':'&#x25a1;';maximize.setAttribute('aria-label',full?'Restore window':'Maximize window');
+ };
+ const recent=[];
+ const collections={
+  'All projects':()=>projects,
+  'Recently opened':()=>recent,
+  'Python projects':()=>projects.filter(p=>/python/i.test(p.language)),
+  ...Object.fromEntries([...new Set(projects.map(p=>p.folder||'Other'))].map(name=>[name,()=>projects.filter(p=>(p.folder||'Other')===name)]))
+ };
+ function openProject(project){
+  directory.project=project;
+  const index=recent.indexOf(project);if(index>=0)recent.splice(index,1);
+  recent.unshift(project);
+ }
+ const documents={overview:['Overview',['summary','problem']],implementation:['Implementation',['contribution','approach']],outcome:['Results and lessons',['results','lessons']]};
+ function updateAddress(){
+  const path=['This PC','Projects',directory.folder,directory.project?.name,directory.file&&documents[directory.file][0]+'.txt'];
+  shell.querySelector('#location').textContent=path.filter(Boolean).join('  ›  ');
+ }
+ function renderDirectory(){
+  updateAddress();pane.replaceChildren();pane.onkeydown=null;explorer.scrollTop=0;
+  if(directory.file){
+   const [title,fields]=documents[directory.file];
+   pane.innerHTML='<article class="explorer-document"><h2>'+title+'</h2>'+fields.map(field=>'<h3>'+field[0].toUpperCase()+field.slice(1)+'</h3><p>'+escape(directory.project[field])+'</p>').join('')+'</article>';
+   return;
+  }
+  const search=document.createElement('input');search.type='search';search.className='folder-search';
+   search.placeholder='Search this folder';search.setAttribute('aria-label',search.placeholder);
+   const grid=document.createElement('div');grid.className='directory-grid';
+   const status=document.createElement('small');status.className='folder-status';status.setAttribute('role','status');
+   pane.append(search,grid,status);
+   function filter(){
+    const term=search.value.trim().toLowerCase();
+    let count=0;
+    for(const item of grid.children){
+     item.hidden=!item.textContent.toLowerCase().includes(term);if(!item.hidden)count++;
+    }
+    status.textContent=count?count+' item'+(count===1?'':'s'):term?'No matches':directory.folder==='Recently opened'?'Open a project to see it here.':'This folder is empty.';
+   }
+   search.oninput=filter;
+  function entry(label,type,action){
+   const button=document.createElement('button');button.className='file-entry';
+   const icon=document.createElement('i');icon.className='glyph '+type;icon.setAttribute('aria-hidden','true');
+   const name=document.createElement('span');name.textContent=label;
+   button.append(icon,name);button.onclick=()=>{action();renderDirectory();shell.querySelector('#window-back').focus()};grid.append(button);
+  }
+  if(directory.project){
+   Object.entries(documents).forEach(([key,[name]])=>entry(name+'.txt','paper',()=>directory.file=key));
+   const link=document.createElement('a');link.className='file-entry';link.href=directory.project.url;link.target='_blank';link.rel='noopener';
+   link.innerHTML='<i class="glyph gallery" aria-hidden="true"></i><span>GitHub repository</span>';grid.append(link);
+  }else if(directory.folder){
+   collections[directory.folder]().forEach(project=>entry(project.name,'folder',()=>openProject(project)));
+  }else{
+   for(const folder of Object.keys(collections))entry(folder,'folder',()=>directory.folder=folder);
+   if(!projects.length)grid.textContent='Project folders are unavailable.';
+  }
+  filter();
+ }
 }
-function renderProjects(){const w=document.querySelector('#project-window');if(!projects.length){w.innerHTML='<h2>Project collection</h2><p>The collection could not load.</p><a href="https://github.com/nikolas-AI" target="_blank" rel="noopener">Browse my GitHub projects</a>';return}let list=Array.from({length:Math.min(3,projects.length)},(_,i)=>projects[(offset+i)%projects.length]);w.innerHTML=`<div class="project-top"><div><h2>Things I’ve been building</h2><p>Software, experiments, and a few games.</p></div><a href="https://github.com/nikolas-AI" target="_blank" rel="noopener">GitHub ↗</a></div><div class="carousel" aria-label="Project collection">${list.map((p,i)=>`<button class="project" data-project="${(offset+i)%projects.length}"><span class="project-art" aria-hidden="true">${['∇','{ }','◈','⌘','✦','↟'][(offset+i)%6]}</span><span class="project-copy"><h3>${escape(p.name)}</h3><p>${escape(p.summary)}</p><small>${escape(p.language)} · View project</small></span></button>`).join('')}</div><div class="carousel-controls"><span aria-live="polite">${offset+1} / ${projects.length}</span><button id="prev" aria-label="Previous projects">Previous</button><button id="next" aria-label="Next projects">Next</button></div>`;w.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>projectDetails(+b.dataset.project));w.querySelector('#prev').onclick=()=>{offset=(offset-1+projects.length)%projects.length;renderProjects();w.querySelector('#prev').focus()};w.querySelector('#next').onclick=()=>{offset=(offset+1)%projects.length;renderProjects();w.querySelector('#next').focus()};w.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();w.querySelector('#next')?.click()}if(e.key==='ArrowLeft'){e.preventDefault();w.querySelector('#prev')?.click()}}}
-function projectDetails(i){const p=projects[i],w=document.querySelector('#project-window');w.innerHTML=`<article class="details"><button id="back">Back to projects</button><h2>${escape(p.name)}</h2><p>${escape(p.summary)}</p><dl>${[['Problem','problem'],['Contribution','contribution'],['Approach','approach'],['Results','results'],['Lessons','lessons']].map(([n,k])=>`<dt>${n}</dt><dd>${escape(p[k])}</dd>`).join('')}</dl><a class="primary" href="${escape(p.url)}" target="_blank" rel="noopener">Read the repository</a><p class="muted">Project notes are based on the public repository. Undocumented personal details are left open.</p></article>`;w.querySelector('#back').onclick=renderProjects}
 function research(){const papers=projects.filter(p=>/gradient|annotation|UI4ANOT/i.test(p.name));reader(papers.length?papers.map(p=>'<small>Experiment notes</small><h2>'+escape(p.name)+'</h2><p>'+escape(p.problem)+'</p><h3>Method</h3><p>'+escape(p.approach)+'</p><a href="'+escape(p.url)+'">Read the repository</a>'):['<h2>Experiment notes</h2><a href="https://github.com/nikolas-AI">Browse repositories</a>'],'papers')}
 function artBook(){reader(art.length?art.map(a=>'<div class="art-layout"><img src="'+escape(a.image)+'" alt="'+escape(a.title)+' by '+escape(a.artist)+'"><div><small>Art collection</small><h2>'+escape(a.title)+'</h2><p>'+escape(a.artist)+' · '+escape(a.date)+'</p><p>'+escape(a.note)+'</p><small>Editorial viewing note</small><p><a href="'+escape(a.source)+'">Museum record</a></p></div></div>'):['<h2>Art collection unavailable</h2>'],'art-book')}
 let drawingUrl='';function drawing(host=content){host.innerHTML=`<h2>Sketchbook</h2><p class="lede">Draw with your mouse, finger, or pen. Your work stays in this browser until you save it.</p><div class="drawing-tools"><label>Ink <input id="ink" type="color" value="#356447"></label><label>Brush <input id="size" type="range" min="1" max="28" value="5"></label><button id="undo">Undo stroke</button><button id="clear">Clear drawing</button><button class="primary" id="save">Save PNG</button></div><canvas id="drawing" width="1400" height="650" tabindex="0" aria-label="Drawing canvas. Use arrow keys to move the pen; hold Shift with arrows to draw. Home centers the pen."></canvas><p class="muted">Keyboard: focus the canvas, use arrows to move, and Shift + arrows to draw. Home returns the pen to the center.</p>`;const c=document.querySelector('#drawing'),ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);if(drawingUrl){let im=new Image();im.onload=()=>ctx.drawImage(im,0,0);im.src=drawingUrl}let down=false,x=700,y=325,history=[];function remember(){history.push(ctx.getImageData(0,0,c.width,c.height));if(history.length>15)history.shift()}function persist(){drawingUrl=c.toDataURL()}function line(nx,ny){ctx.strokeStyle=document.querySelector('#ink').value;ctx.lineWidth=+document.querySelector('#size').value*2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();x=nx;y=ny}function pos(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}c.onpointerdown=e=>{remember();down=true;c.setPointerCapture(e.pointerId);[x,y]=pos(e);line(x+.1,y+.1)};c.onpointermove=e=>{if(down)line(...pos(e))};c.onpointerup=c.onpointercancel=()=>{down=false;persist()};c.onkeydown=e=>{if(e.key==='Home'){e.preventDefault();x=700;y=325;return}const d={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(!d)return;e.preventDefault();const nx=Math.max(0,Math.min(c.width,x+d[0])),ny=Math.max(0,Math.min(c.height,y+d[1]));if(e.shiftKey){if(!e.repeat)remember();line(nx,ny);persist()}else{x=nx;y=ny}};document.querySelector('#undo').onclick=()=>{const p=history.pop();if(p){ctx.putImageData(p,0,0);persist()}};document.querySelector('#clear').onclick=()=>{remember();ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);persist()};document.querySelector('#save').onclick=()=>{const a=document.createElement('a');a.download='a-drawing-from-zeks-garden.png';a.href=c.toDataURL('image/png');a.click();toast('Drawing saved as a PNG.')}}
