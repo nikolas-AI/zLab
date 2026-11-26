@@ -212,11 +212,10 @@ renderer.domElement.addEventListener('pointermove',event=>{
  renderer.domElement.style.cursor=page?'pointer':'default';
 });
 renderer.domElement.addEventListener('pointerleave',()=>{overLaptop=false});
-const entry=document.querySelector('#laptop-entry');
 let desktopControlHover=false;
 for(const eventName of ['pointerover','pointerout']){
  document.addEventListener(eventName,event=>{
-  if(event.target.closest('#laptop-entry,#hotspots [data-open="projects"]')){
+  if(event.target.closest('#hotspots [data-open="projects"]')){
    desktopControlHover=eventName==='pointerover'&&event.pointerType!=='touch';
   }
  });
@@ -324,7 +323,7 @@ function animate(time){
  lightGarden(delta);setLampGlow(delta);
  if(!paused)windTime.value+=Math.min(delta,80)/1000;
  const focused=document.activeElement;
- const highlight=!savedView&&(overLaptop||desktopControlHover||focused===entry||focused?.matches('#hotspots [data-open="projects"]:focus-visible'));
+ const highlight=!savedView&&(overLaptop||desktopControlHover||focused?.matches('#hotspots [data-open="projects"]:focus-visible'));
  const brightness=highlight?1:.78;
  const blend=reduce.matches?1:1-Math.exp(-delta/100);
  screen.material.color.setScalar(screen.material.color.r+(brightness-screen.material.color.r)*blend);
