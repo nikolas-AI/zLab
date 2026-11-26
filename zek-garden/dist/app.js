@@ -87,11 +87,8 @@ function spreadReader(count,page,kind){
  let spread=0,animation=null,touch=null;
  content.innerHTML='<article class="reader '+kind+'" ><div class="journal-spread"></div><div class="book-nav"><button id="prior">Previous</button><output aria-live="polite"></output><button id="later">Next</button></div></article>';
  const book=content.querySelector('.journal-spread'),prev=content.querySelector('#prior'),next=content.querySelector('#later'),status=content.querySelector('output');
- if(kind==='notebook'){
-  for(const [button,arrow,label] of [[prev,'\u2190','Previous journal spread'],[next,'\u2192','Next journal spread']]){
-   button.textContent=arrow;
-   button.setAttribute('aria-label',label);
-  }
+ for(const [button,arrow,label] of [[prev,'←','Previous spread'],[next,'→','Next spread']]){
+  button.textContent=arrow;button.setAttribute('aria-label',label);
  }
  function paint(sheets=[page(spread*2),page(spread*2+1)]){
   book.replaceChildren(...sheets);
@@ -151,7 +148,7 @@ let cometTimer,cometFlight;
 function scheduleComet(){
  clearTimeout(cometTimer);
  cometFlight?.cancel();
- if(preferences.theme!=='Dark'||skyMotion.matches||document.hidden)return;
+ if(document.documentElement.dataset.appearance!=='night'||skyMotion.matches||document.hidden)return;
  cometTimer=setTimeout(flyComet,8000+Math.random()*24000);
 }
 function flyComet(){
@@ -178,7 +175,7 @@ function flyComet(){
 skyMotion.addEventListener('change',scheduleComet);
 document.addEventListener('visibilitychange',scheduleComet);
 function syncAppearance(){
- const night=preferences.theme==='Dark';
+ const night=document.documentElement.dataset.appearance==='night';
  document.documentElement.dataset.appearance=night?'night':'day';
  nightToggle.setAttribute('aria-pressed',String(night));
  nightToggle.title=night?'Switch to daylight':'Switch to night';
@@ -186,9 +183,9 @@ function syncAppearance(){
 }
 syncAppearance();
 nightToggle.onclick=()=>{
- preferences.theme=preferences.theme==='Dark'?'Light':'Dark';
+ document.documentElement.dataset.appearance=document.documentElement.dataset.appearance==='night'?'day':'night';
  syncAppearance();
- try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+ try{localStorage.setItem('zek.garden.appearance',document.documentElement.dataset.appearance)}catch{}
 };
 for(let i=0;i<84;i++){
  const star=document.createElement('i');
@@ -242,7 +239,7 @@ function desktop(){
  shell.addEventListener('click',event=>{if(owner&&!flyout.contains(event.target)&&!event.target.closest('.system-tray'))dismissTray()});
  shell.addEventListener('keydown',event=>{if(event.key==='Escape'&&owner){event.preventDefault();const trigger=owner;dismissTray();trigger.focus()}});
  function savePreferences(){
-  syncAppearance();applyPreferences();try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+  applyPreferences();try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
  }
  const caption=explorer.querySelector('.caption');
  let grab=null;
@@ -523,7 +520,7 @@ function desktop(){
    const link=document.createElement('a');link.textContent='Download .docx';link.href=item.url;link.download=item.name;
    bar.append(filename,link);preview.append(bar,article);pane.append(preview);return;
   }
-  if(item.source){const link=add('a','Museum record');link.href=item.source;link.target='_blank';link.rel='noopener'}
+  if(item.source){const link=add('a','Artwork source');link.href=item.source;link.target='_blank';link.rel='noopener'}
   pane.append(article);
  }
  function renderDirectory(){

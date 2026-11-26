@@ -80,7 +80,7 @@ export const studentFiles = [
     "url": "images/hokusai.jpg",
     "title": "The Great Wave off Kanagawa",
     "credit": "Katsushika Hokusai",
-    "source": "https://www.artic.edu/artworks/24645"
+    "source": "https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_The_Great_Wave_off_Kanagawa_1830.jpg"
   },
   {
     "folder": "Gallery/Art references",
@@ -90,7 +90,7 @@ export const studentFiles = [
     "url": "images/van-gogh.jpg",
     "title": "The Bedroom",
     "credit": "Vincent van Gogh",
-    "source": "https://www.artic.edu/artworks/28560/the-bedroom"
+    "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_The_Bedroom_-_Google_Art_Project.jpg"
   },
   {
     "folder": "Gallery/Art references",
@@ -100,7 +100,7 @@ export const studentFiles = [
     "url": "images/monet.jpg",
     "title": "Water Lilies",
     "credit": "Claude Monet",
-    "source": "https://www.artic.edu/artworks/16568/water-lilies"
+    "source": "https://commons.wikimedia.org/wiki/File:Monet_-_Seerosen_1906.jpg"
   },
   {
     "folder": "Gallery/Art references",
@@ -110,7 +110,7 @@ export const studentFiles = [
     "url": "images/whistler.jpg",
     "title": "Nocturne: Blue and Gold—Southampton Water",
     "credit": "James McNeill Whistler",
-    "source": "https://www.artic.edu/artworks/56905"
+    "source": "https://commons.wikimedia.org/wiki/File:James_McNeill_Whistler_-_Nocturne%2C_Blue_and_Gold%E2%80%94Southampton_Water_-_1900.52_-_Art_Institute_of_Chicago.jpg"
   },
   {
     "folder": "Gallery/Wallpapers",

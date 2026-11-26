@@ -4,7 +4,7 @@
     "artist": "Katsushika Hokusai",
     "date": "1830–1833",
     "image": "images/hokusai.jpg",
-    "source": "https://www.artic.edu/artworks/24645",
+    "source": "https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_The_Great_Wave_off_Kanagawa_1830.jpg",
     "note": "The repeated curves give the wave its force. Mount Fuji is almost still beneath it: a small, precise shape inside a scene full of movement.",
     "personalNote": "I noticed the boats late. The rowers are bent so low that at first I took their backs for part of the water."
   },
@@ -13,7 +13,7 @@
     "artist": "Vincent van Gogh",
     "date": "1889",
     "image": "images/van-gogh.jpg",
-    "source": "https://www.artic.edu/artworks/28560/the-bedroom",
+    "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_The_Bedroom_-_Google_Art_Project.jpg",
     "note": "An ordinary room becomes expressive through color and perspective. The furniture feels familiar, while the tilted space gives the painting an unmistakably personal rhythm."
   },
   {
@@ -21,7 +21,7 @@
     "artist": "Claude Monet",
     "date": "1906",
     "image": "images/monet.jpg",
-    "source": "https://www.artic.edu/artworks/16568/water-lilies",
+    "source": "https://commons.wikimedia.org/wiki/File:Monet_-_Seerosen_1906.jpg",
     "note": "The garden is both a place and a pattern of light. The reflections make it difficult to separate the water’s surface from the world above it."
   },
   {
@@ -29,7 +29,7 @@
     "artist": "James McNeill Whistler",
     "date": "1872",
     "image": "images/whistler.jpg",
-    "source": "https://www.artic.edu/artworks/56905",
+    "source": "https://commons.wikimedia.org/wiki/File:James_McNeill_Whistler_-_Nocturne%2C_Blue_and_Gold%E2%80%94Southampton_Water_-_1900.52_-_Art_Institute_of_Chicago.jpg",
     "note": "A few distant lights interrupt a field of blue. The restrained detail leaves room to notice the balance between water, sky, and the silhouettes at the horizon."
   },
   {
@@ -68,13 +68,6 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg"
   },
   {
-    "title": "The Swing",
-    "artist": "Jean-Honoré Fragonard",
-    "date": "c. 1767",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg/960px-Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg"
-  },
-  {
     "title": "Wanderer above the Sea of Fog",
     "artist": "Caspar David Friedrich",
     "date": "c. 1818",
@@ -94,13 +87,6 @@
     "date": "c. 1660",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg/960px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg"
-  },
-  {
-    "title": "The Child's Bath",
-    "artist": "Mary Cassatt",
-    "date": "1893",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg/960px-Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg",
-    "source": "https://commons.wikimedia.org/wiki/File:Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg"
   },
   {
     "title": "The Arnolfini Portrait",
@@ -143,5 +129,75 @@
     "date": "1893",
     "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Edvard_Munch_-_The_Scream.jpg/960px-Edvard_Munch_-_The_Scream.jpg",
     "source": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Scream.jpg"
+  },
+  {
+    "title": "The Last Supper",
+    "artist": "Leonardo da Vinci",
+    "date": "c. 1495–1498",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Last_Supper_by_Leonardo_da_Vinci.jpg/960px-Last_Supper_by_Leonardo_da_Vinci.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Last_Supper_by_Leonardo_da_Vinci.jpg"
+  },
+  {
+    "title": "The School of Athens",
+    "artist": "Raphael",
+    "date": "1509–1511",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/La_scuola_di_Atene.jpg/960px-La_scuola_di_Atene.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:La_scuola_di_Atene.jpg"
+  },
+  {
+    "title": "Las Meninas",
+    "artist": "Diego Velázquez",
+    "date": "1656",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg/960px-Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg"
+  },
+  {
+    "title": "The Night Watch",
+    "artist": "Rembrandt van Rijn",
+    "date": "1642",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/The_Nightwatch_by_Rembrandt_-_Rijksmuseum.jpg/960px-The_Nightwatch_by_Rembrandt_-_Rijksmuseum.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Nightwatch_by_Rembrandt_-_Rijksmuseum.jpg"
+  },
+  {
+    "title": "Liberty Leading the People",
+    "artist": "Eugène Delacroix",
+    "date": "1830",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg/960px-Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg"
+  },
+  {
+    "title": "Sunflowers",
+    "artist": "Vincent van Gogh",
+    "date": "1888",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Vincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg/500px-Vincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg"
+  },
+  {
+    "title": "Primavera",
+    "artist": "Sandro Botticelli",
+    "date": "c. 1480",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/960px-Botticelli-primavera.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Botticelli-primavera.jpg"
+  },
+  {
+    "title": "The Creation of Adam",
+    "artist": "Michelangelo",
+    "date": "c. 1511",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Michelangelo%2C_The_Creation_of_Adam.jpg/960px-Michelangelo%2C_The_Creation_of_Adam.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Michelangelo%2C_The_Creation_of_Adam.jpg"
+  },
+  {
+    "title": "The Third of May 1808",
+    "artist": "Francisco de Goya",
+    "date": "1814",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_%28cropped%29.jpg/960px-El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_%28cropped%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_%28cropped%29.jpg"
+  },
+  {
+    "title": "A Sunday on La Grande Jatte",
+    "artist": "Georges Seurat",
+    "date": "1884–1886",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte.jpg/960px-A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte.jpg"
   }
 ]

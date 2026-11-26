@@ -251,3 +251,7 @@ header,.garden .intro,.garden .intro p,.garden .education,.garden-note p,.garden
 .sticky-message button{background:#345844;color:#fff}
 .sticky-message p{margin:8px 0 0;font-size:.85rem}
 #sheet:has(.sticky-message){width:min(440px,94vw)}
+
+.art-book .book-nav{padding:0 8px;min-height:0;margin:0}
+.art-book .book-nav button{display:grid;place-items:center;width:44px;min-height:30px;padding:0;font:18px/1 system-ui,sans-serif}
+.art-book .book-nav output{font:12px/1.2 system-ui,sans-serif}
