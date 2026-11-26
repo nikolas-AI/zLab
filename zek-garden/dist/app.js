@@ -917,6 +917,26 @@ function terminal(host){
    return typeof item==='string'?legacyFlower(item):renderFlower(item);
   }catch{return 'Your herbarium could not be read.'}
  }
+ function exportFlower(argument){
+  const query=argument.trim().toLowerCase().replace(/\s+/g,' ');
+  let flower=specimen;
+  if(query){
+   let seeds;
+   try{seeds=savedSeeds()}catch{return 'Your herbarium could not be read.'}
+   if(!seeds.length)return 'Your herbarium is empty. Grow a flower and type press first.';
+   const matches=seeds.map((item,i)=>({item,name:item.name||item,number:i+1})).filter(({name,number})=>
+    name.toLowerCase().replace(/\s+/g,' ')===query||'#'+number===query);
+   if(!matches.length)return 'No saved flower matches that. Type herbarium to see the names and numbers.';
+   if(matches.length>1)return 'Choose a saved specimen: '+matches.map(m=>'export #'+m.number).join(' or ')+'.';
+   const {item,name}=matches[0],preview=document.createDocumentFragment();
+   if(typeof item==='string')legacyFlower(item,preview);else renderFlower(item,preview);
+   flower={seed:name,canvas:preview.querySelector('canvas')};
+  }
+  if(!flower)return 'Grow a flower first, or type export <name> to download a pressed flower.';
+  const link=document.createElement('a');link.href=flower.canvas.toDataURL('image/png');
+  link.download=(flower.seed.replace(/[^a-z0-9-]+/g,'-').slice(0,50)||'garden-flower')+'.png';link.click();
+  return 'PNG ready: '+link.download;
+ }
  const commands=new Map([
   ['help',['List commands and what they do.',()=>Array.from(commands,([name,[description]])=>name.padEnd(10)+description).join('\n')]],
   ['whoami',['Meet the person behind this garden.',()=>'Zek · Computer Science at Texas State University, class of 2028.\nApplied Mathematics minor. Interested in AI, machine learning, and painting.']],
@@ -929,12 +949,7 @@ function terminal(host){
   ['grow',['Grow a fresh specimen. Usage: grow <flower>',grow]],
   ['press',['Keep your latest flower in this browser.',keep]],
   ['herbarium',['List pressed flowers. Use herbarium view, herbarium <number>, or herbarium clear.',herbarium]],
-  ['export',['Download your latest flower as a PNG.',()=>{
-   if(!specimen)return 'Grow a flower first.';
-   const link=document.createElement('a');link.href=specimen.canvas.toDataURL('image/png');
-   link.download=(specimen.seed.replace(/[^a-z0-9-]+/g,'-').slice(0,50)||'garden-flower')+'.png';link.click();
-   return 'PNG ready.';
-  }]],
+  ['export',['Download a PNG: export for the latest flower, or export <name> / export #<number> from your herbarium.',exportFlower]],
   ['art',['Pull a painting from the art book. Optionally add an artist name.',query=>{
    const pool=art.filter(work=>String(work.artist).toLowerCase().includes(query.toLowerCase()));
    if(!pool.length)return query?'No matching artist in the art book.':'The art book is unavailable.';
