@@ -1,3 +1,4 @@
+import {studentFiles, projectFileDate} from './explorer-library.js';
 const dialog=document.querySelector('#sheet'),content=document.querySelector('#sheet-content'),label=document.querySelector('#sheet-label');let projects=[],art=[],offset=0,artIndex=0,returnFocus=null;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 Promise.all([fetch('project-data.json').then(r=>r.json()),fetch('art-data.json').then(r=>r.json())]).then(([p,a])=>{projects=p;art=a;const route=location.hash.slice(1);if(['projects','art','drawing','research','about','resume','contact'].includes(route))open(route)}).catch(()=>{});
@@ -148,7 +149,7 @@ function desktop(){
  ];
  const icons=apps.map(([,name,icon,key])=>'<button data-'+key+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
  const pinned=apps.map(([,name,icon,key])=>'<button data-'+key+' aria-label="'+name+'"><i aria-hidden="true" class="glyph '+icon+'"></i></button>').join('');
- content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back" type="button" aria-label="Go back"><span aria-hidden="true">&larr;</span></button><span id="location">This PC　›　Projects</span><input class="folder-search" type="search" placeholder="Search this folder" aria-label="Search this folder"></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button>'+pinned+'<div class="system-tray"><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
+ content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back" type="button" aria-label="Go back"><span aria-hidden="true">&larr;</span></button><button id="window-forward" type="button" aria-label="Go forward" title="Forward">→</button><nav id="location" aria-label="Folder path"></nav><input class="folder-search" type="search" placeholder="Search this folder" aria-label="Search this folder"></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button>'+pinned+'<div class="system-tray"><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
  const explorer=content.querySelector('.explorer'),menu=content.querySelector('.launcher'),start=content.querySelector('#start');
  const shell=content.querySelector('.windows');
  const flyout=document.createElement('aside');
@@ -331,7 +332,14 @@ function desktop(){
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();bar.querySelector('[data-store]').click()}
   };
  }
- const directory={folder:null,project:null,file:null};
+ const rootFolder=()=>({parts:[],query:''});
+ let trail=[rootFolder()],position=0,directory=trail[0],view='details',sort='asc',groupByDate=false;
+ function visit(next){
+  trail.splice(position+1);directory={...next,query:''};trail.push(directory);position++;
+  renderDirectory();shell.querySelector('#window-back').focus();
+ }
+ function travel(to){position=to;directory=trail[to];renderDirectory()}
+ shell.querySelector('#window-forward').onclick=()=>{if(position+1<trail.length)travel(position+1)};
  const pane=content.querySelector('#project-window');
  let sessionKey='';
  function launch(app,requestedKey){
@@ -351,7 +359,8 @@ function desktop(){
    content.querySelector('#location').textContent=paint?'Sketchbook':app==='settings'?'Settings / Personalization':'This PC / Projects';
    pane.onkeydown=null;
    const saved=sessions.get(key);
-   if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
+   if(app==='projects')renderDirectory();
+   else if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
    else if(editable){pane.replaceChildren();editorBar(app,key,file)}
    else if(app==='terminal')terminal(pane);else if(app==='settings')settings(pane);else renderDirectory();
    if(app==='settings')pane.querySelectorAll('select').forEach(select=>select.value=preferences[select.name]);
@@ -367,74 +376,158 @@ function desktop(){
  function activeShortcut(){return shell.querySelector('.winbar [aria-pressed="true"]')||start}
  function windowBack(){
   if(activeApp==='projects'){
-   if(directory.file!==null)directory.file=null;
-   else if(directory.project!==null)directory.project=null;
-   else if(directory.folder!==null)directory.folder=null;
-   else{explorer.hidden=true;content.querySelector('[data-files]').focus();return}
-   renderDirectory();return;
+   if(position>0)travel(position-1);
+   else{explorer.hidden=true;content.querySelector('[data-files]').focus()}
+   return;
   }
   explorer.hidden=true;activeShortcut().focus();
  }
  content.querySelector('#window-back').onclick=windowBack;
  content.querySelector('#min').onclick=()=>{explorer.hidden=true;activeShortcut().focus()};
- content.querySelector('#dismiss').onclick=()=>{if(activeApp==='projects')Object.assign(directory,{folder:null,project:null,file:null});sessions.delete(sessionKey);editors.delete(activeApp);sessionKey='';shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
+ content.querySelector('#dismiss').onclick=()=>{if(activeApp==='projects'){trail=[rootFolder()];position=0;directory=trail[0]}sessions.delete(sessionKey);editors.delete(activeApp);sessionKey='';shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
  const maximize=content.querySelector('#max');
  maximize.onclick=()=>{
   const full=explorer.classList.toggle('maximized');
   maximize.innerHTML=full?'&#x2750;':'&#x25a1;';maximize.setAttribute('aria-label',full?'Restore window':'Maximize window');
  };
- const collections={
-  'Gallery':()=>[],
-  'All projects':()=>projects,
-  'Python projects':()=>projects.filter(p=>/python/i.test(p.language)),
-  ...Object.fromEntries([...new Set(projects.map(p=>p.folder||'Other'))].map(name=>[name,()=>projects.filter(p=>(p.folder||'Other')===name)]))
- };
- function openProject(project){
-  directory.project=project;
+ const projectDocs=[
+  ['Overview.txt',['summary','problem']],
+  ['Implementation.txt',['contribution','approach']],
+  ['Results and lessons.txt',['results','lessons']]
+ ];
+ function fileTree(){
+  const root={name:'Home',kind:'Folder',date:'',children:[]};
+  function ensureFolder(parent,name){
+   let folder=parent.children.find(item=>item.name===name&&item.children);
+   if(!folder){folder={name,kind:'Folder',date:'',children:[]};parent.children.push(folder)}
+   return folder;
+  }
+  ensureFolder(root,'Credentials').date='2026-11-26T22:56:28+00:00';
+  const projectFolder=ensureFolder(root,'Projects');
+  for(const project of projects){
+   const folder=ensureFolder(projectFolder,project.name);
+   folder.detail=[project.summary,project.language].filter(Boolean).join(' · ');
+   for(const [name,fields] of projectDocs){
+    folder.children.push({name,kind:'Text document',date:projectFileDate,fields,project});
+   }
+   folder.children.push({name:'GitHub repository',kind:'Web shortcut',date:projectFileDate,external:project.url});
+  }
+  for(const item of studentFiles){
+   const parent=item.folder.split('/').reduce(ensureFolder,root);
+   parent.children.push(item);
+  }
+  function dateFolder(folder){
+   for(const item of folder.children){
+    if(item.children)dateFolder(item);
+    if(item.date>folder.date)folder.date=item.date;
+   }
+   return folder.date;
+  }
+  dateFolder(root);return root;
  }
- const documents={overview:['Overview',['summary','problem']],implementation:['Implementation',['contribution','approach']],outcome:['Results and lessons',['results','lessons']]};
+ function resolveDirectory(){
+  return directory.parts.reduce((parent,name)=>parent.children.find(item=>item.name===name),fileTree());
+ }
+ const dateFormat=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric'});
+ const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
  function updateAddress(){
-  const path=['Home',directory.folder,directory.project?.name,directory.file&&documents[directory.file][0]+'.txt'];
-  shell.querySelector('#location').textContent=path.filter(Boolean).join('  ›  ');
+  const nav=shell.querySelector('#location');nav.replaceChildren();
+  ['Home',...directory.parts].forEach((name,i)=>{
+   const last=i===directory.parts.length,crumb=document.createElement(last?'span':'button');
+   crumb.textContent=name;crumb.title=name;
+   if(last)crumb.setAttribute('aria-current','page');
+   else crumb.onclick=()=>visit({parts:directory.parts.slice(0,i)});
+   nav.append(crumb);
+  });
+  nav.scrollLeft=nav.scrollWidth;
+  shell.querySelector('#window-forward').disabled=position===trail.length-1;
+ }
+ function filePreview(item){
+  const article=document.createElement('article');article.className='explorer-document';
+  const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;article.append(el);return el};
+  add('h2',item.title||item.name);
+  if(item.fields){
+   for(const field of item.fields){add('h3',field[0].toUpperCase()+field.slice(1));add('p',item.project[field])}
+  }
+  for(const paragraph of item.paragraphs||[])add('p',paragraph);
+  if(item.lines)add('pre',item.lines.join('\n')).className='explorer-meme';
+  if(item.kind.endsWith('image')){
+   const img=document.createElement('img');img.src=item.url;img.alt=item.title;img.className='explorer-photo';article.append(img);
+   if(item.credit)add('p',item.credit);
+  }
+  if(item.kind==='Word document'){
+   article.className='word-page';
+   const preview=document.createElement('section');preview.className='word-preview';
+   const bar=document.createElement('div');bar.className='word-preview-bar';
+   const filename=document.createElement('span');filename.textContent=item.name;
+   const link=document.createElement('a');link.textContent='Download .docx';link.href=item.url;link.download=item.name;
+   bar.append(filename,link);preview.append(bar,article);pane.append(preview);return;
+  }
+  if(item.source){const link=add('a','Museum record');link.href=item.source;link.target='_blank';link.rel='noopener'}
+  pane.append(article);
  }
  function renderDirectory(){
   updateAddress();pane.replaceChildren();pane.onkeydown=null;explorer.scrollTop=0;
-  const search=explorer.querySelector('.folder-search');
-  search.value='';search.hidden=Boolean(directory.file);search.oninput=null;
-  if(directory.file){
-   const [title,fields]=documents[directory.file];
-   pane.innerHTML='<article class="explorer-document"><h2>'+title+'</h2>'+fields.map(field=>'<h3>'+field[0].toUpperCase()+field.slice(1)+'</h3><p>'+escape(directory.project[field])+'</p>').join('')+'</article>';
-   return;
-  }
+  const here=resolveDirectory(), search=explorer.querySelector('.folder-search');
+  search.value=directory.query;search.hidden=!here.children;search.oninput=null;
+  if(!here.children){filePreview(here);return}
+  const tools=document.createElement('div');tools.className='folder-tools';
+  tools.innerHTML='<label>Sort <select aria-label="Sort items"><option value="asc">Name A–Z</option><option value="desc">Name Z–A</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label><button data-group>Date groups</button><div role="group" aria-label="Folder view"><button data-view="icons">Icons</button><button data-view="details">Details</button></div>';
   const grid=document.createElement('div');grid.className='directory-grid';
-   const status=document.createElement('small');status.className='folder-status';status.setAttribute('role','status');
-   pane.append(grid,status);
-   function filter(){
-    const term=search.value.trim().toLowerCase();
-    let count=0;
-    for(const item of grid.children){
-     item.hidden=!item.textContent.toLowerCase().includes(term);if(!item.hidden)count++;
+  const status=document.createElement('small');status.className='folder-status';status.setAttribute('role','status');
+  pane.append(tools,grid,status);
+  function row(item){
+   const el=document.createElement(item.external?'a':'button');el.className='file-entry';
+   if(item.external){el.href=item.external;el.target='_blank';el.rel='noopener'}
+   else el.onclick=()=>visit({parts:[...directory.parts,item.name]});
+   const icon=document.createElement('i');
+   icon.className='glyph '+(item.children?'folder':item.kind==='Word document'?'word-file':item.kind.endsWith('image')?'gallery':'paper');icon.setAttribute('aria-hidden','true');
+   const label=document.createElement('span');label.className='entry-name';label.textContent=item.name;
+   if(item.detail){const detail=document.createElement('small');detail.className='entry-detail';detail.textContent=item.detail;label.append(detail)}
+   const modified=document.createElement('time');modified.dateTime=item.date;
+   if(item.date){const date=new Date(item.date);modified.textContent=dateFormat.format(date)+' '+timeFormat.format(date)}
+   const type=document.createElement('small');type.className='entry-kind';type.textContent=item.kind;
+   el.append(icon,label,modified,type);return el;
+  }
+  function paint(){
+   directory.query=search.value;const term=directory.query.trim().toLowerCase();
+   const items=here.children.filter(item=>[item.name,item.kind,item.detail].join(' ').toLowerCase().includes(term));
+   items.sort((a,b)=>{
+    if(view==='details'&&groupByDate){
+     const day=dayKey(b).localeCompare(dayKey(a));if(day)return sort==='old'?-day:day;
     }
-    status.textContent=count?count+' item'+(count===1?'':'s'):term?'No matches':directory.folder==='Gallery'?'No images yet.':'This folder is empty.';
+    const foldersFirst=Number(Boolean(b.children))-Number(Boolean(a.children));if(foldersFirst)return foldersFirst;
+    if(sort==='new'||sort==='old'){
+     const diff=new Date(a.date)-new Date(b.date);if(diff)return sort==='new'?-diff:diff;
+    }
+    return a.name.localeCompare(b.name)*(sort==='desc'?-1:1);
+   });
+   grid.classList.toggle('folder-details',view==='details');grid.replaceChildren();
+   if(view==='details'){
+    const header=document.createElement('div');header.className='file-columns';
+    header.innerHTML='<span>Name</span><span>Date modified</span><span>Type</span>';grid.append(header);
    }
-   search.oninput=filter;
-  function entry(label,type,action){
-   const button=document.createElement('button');button.className='file-entry';
-   const icon=document.createElement('i');icon.className='glyph '+type;icon.setAttribute('aria-hidden','true');
-   const name=document.createElement('span');name.textContent=label;
-   button.append(icon,name);button.onclick=()=>{action();renderDirectory();shell.querySelector('#window-back').focus()};grid.append(button);
+   let lastDay=null;
+   for(const item of items){
+    const day=dayKey(item);
+    if(view==='details'&&groupByDate&&day!==lastDay){
+     const heading=document.createElement('h3');heading.className='date-group';heading.textContent=item.date?dateFormat.format(new Date(item.date)):'Undated';grid.append(heading);lastDay=day;
+    }
+    grid.append(row(item));
+   }
+   status.textContent=items.length?items.length+' item'+(items.length===1?'':'s'):term?'No matches':'This folder is empty.';
+   tools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+   tools.querySelector('[data-group]').hidden=view!=='details';
+   tools.querySelector('[data-group]').setAttribute('aria-pressed',String(groupByDate));
   }
-  if(directory.project){
-   Object.entries(documents).forEach(([key,[name]])=>entry(name+'.txt','paper',()=>directory.file=key));
-   const link=document.createElement('a');link.className='file-entry';link.href=directory.project.url;link.target='_blank';link.rel='noopener';
-   link.innerHTML='<i class="glyph gallery" aria-hidden="true"></i><span>GitHub repository</span>';grid.append(link);
-  }else if(directory.folder){
-   collections[directory.folder]().forEach(project=>entry(project.name,'folder',()=>openProject(project)));
-  }else{
-   for(const folder of Object.keys(collections))entry(folder,'folder',()=>directory.folder=folder);
-   if(!projects.length)grid.textContent='Project folders are unavailable.';
+  function dayKey(item){
+   if(!item.date)return '';
+   const d=new Date(item.date);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   }
-  filter();
+  const select=tools.querySelector('select');select.value=sort;select.onchange=()=>{sort=select.value;paint()};
+  tools.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;paint()});
+  tools.querySelector('[data-group]').onclick=()=>{groupByDate=!groupByDate;paint()};
+  search.oninput=paint;paint();
  }
 }
 function research(){const papers=projects.filter(p=>/gradient|annotation|UI4ANOT/i.test(p.name));reader(papers.length?papers.map(p=>'<small>Experiment notes</small><h2>'+escape(p.name)+'</h2><p>'+escape(p.problem)+'</p><h3>Results</h3><p>'+escape(p.results)+'</p><h3>Method</h3><p>'+escape(p.approach)+'</p><a href="'+escape(p.url)+'">Read the repository</a>'):['<h2>Experiment notes</h2><a href="https://github.com/nikolas-AI">Browse repositories</a>'],'papers')}
