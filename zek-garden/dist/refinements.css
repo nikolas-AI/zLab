@@ -66,3 +66,29 @@ body.camera-moving :is(header,.intro,#hotspots,.view-controls,.garden-note,foote
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.windows .explorer:has(.sketch-stage):not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+.windows .explorer:has(.sketch-stage) .caption{flex:none}
+.windows #project-window:has(.sketch-stage){display:flex;flex:1;min-height:0;flex-direction:column;padding:0;background:#e9edf1}
+.sketch-tools{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:5px 8px;background:#f8fafc;color:#26333f;border-bottom:1px solid #ccd3da}
+.sketch-tools>div{display:flex;align-items:center;gap:3px}
+.windows #project-window .sketch-tools :is(button,input,select){box-sizing:border-box;height:32px;min-height:0;margin:0;border:1px solid transparent;border-radius:4px;font:400 clamp(12px,1.16cqi,14px)/1.2 "Segoe UI",sans-serif;color:inherit;background:transparent}
+.windows #project-window .sketch-tools :is(button,input){display:grid;place-items:center;width:32px;padding:5px;cursor:pointer}
+.windows #project-window .sketch-tools select{padding:0 3px;border-color:#bfc8d0}
+.sketch-tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.windows #project-window .sketch-tools button[aria-pressed=true]{background:#daecfa;border-color:#85b4cf}
+.windows #project-window .sketch-tools button:enabled:hover{background:#dae2e9}
+.sketch-tools button:disabled{opacity:.32}
+.sketch-stage{flex:1;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;margin:clamp(6px,1.5cqi,18px)}
+.windows .sketch-stage #drawing{display:block;width:min(100cqw,calc(100cqh * var(--ratio)));height:auto;aspect-ratio:var(--ratio);padding:0;border:0;border-radius:1px;box-shadow:0 1px 5px #1c304733}
+.windows[data-theme=dark] .sketch-tools{background:#282e35;color:#eff4f8;border-color:#414951}
+.windows[data-theme=dark] #project-window:has(.sketch-stage){background:#363d45}
+.windows[data-theme=dark] #project-window .sketch-tools button:is([aria-pressed=true],:enabled:hover){background:#375366}
+.windows .explorer:has(.sketch-stage) .path[hidden]{display:none}
+
+@media (max-height:480px){
+ #sheet:has(.sketch-stage) .windows{height:94svh}
+ .windows .explorer:has(.sketch-stage):not(.maximized){top:2px;bottom:48px}
+ .windows .explorer:has(.sketch-stage) .sketch-tools{padding-block:2px}
+ .windows .sketch-stage{margin:4px}
+}

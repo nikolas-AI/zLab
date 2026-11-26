@@ -372,7 +372,101 @@ function artBook(){
  }
  spreadReader(Math.ceil(art.length/2),page,'art-book');
 }
-let drawingUrl='';function drawing(host=content){host.innerHTML=`<h2>Sketchbook</h2><p class="lede">Draw with your mouse, finger, or pen. Your work stays in this browser until you save it.</p><div class="drawing-tools"><label>Ink <input id="ink" type="color" value="#356447"></label><label>Brush <input id="size" type="range" min="1" max="28" value="5"></label><button id="undo">Undo stroke</button><button id="clear">Clear drawing</button><button class="primary" id="save">Save PNG</button></div><canvas id="drawing" width="1400" height="650" tabindex="0" aria-label="Drawing canvas. Use arrow keys to move the pen; hold Shift with arrows to draw. Home centers the pen."></canvas><p class="muted">Keyboard: focus the canvas, use arrows to move, and Shift + arrows to draw. Home returns the pen to the center.</p>`;const c=document.querySelector('#drawing'),ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);if(drawingUrl){let im=new Image();im.onload=()=>ctx.drawImage(im,0,0);im.src=drawingUrl}let down=false,x=700,y=325,history=[];function remember(){history.push(ctx.getImageData(0,0,c.width,c.height));if(history.length>15)history.shift()}function persist(){drawingUrl=c.toDataURL()}function line(nx,ny){ctx.strokeStyle=document.querySelector('#ink').value;ctx.lineWidth=+document.querySelector('#size').value*2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();x=nx;y=ny}function pos(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}c.onpointerdown=e=>{remember();down=true;c.setPointerCapture(e.pointerId);[x,y]=pos(e);line(x+.1,y+.1)};c.onpointermove=e=>{if(down)line(...pos(e))};c.onpointerup=c.onpointercancel=()=>{down=false;persist()};c.onkeydown=e=>{if(e.key==='Home'){e.preventDefault();x=700;y=325;return}const d={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(!d)return;e.preventDefault();const nx=Math.max(0,Math.min(c.width,x+d[0])),ny=Math.max(0,Math.min(c.height,y+d[1]));if(e.shiftKey){if(!e.repeat)remember();line(nx,ny);persist()}else{x=nx;y=ny}};document.querySelector('#undo').onclick=()=>{const p=history.pop();if(p){ctx.putImageData(p,0,0);persist()}};document.querySelector('#clear').onclick=()=>{remember();ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);persist()};document.querySelector('#save').onclick=()=>{const a=document.createElement('a');a.download='a-drawing-from-zeks-garden.png';a.href=c.toDataURL('image/png');a.click();toast('Drawing saved as a PNG.')}}
+const sketch = { steps: [], index: 0, width: 0, height: 0, ink: '#356447', size: 5, tool: 'pen' };
+function drawing(host=content) {
+ const icons = {
+  pen:'M4 20l4-1 12-12-3-3L5 16z M14 7l3 3',
+  eraser:'M3 14l10-10 7 7-9 9H9z M7 10l7 7 M11 20h10',
+  undo:'M9 5L4 10l5 5 M5 10h9a6 6 0 010 12',
+  redo:'M15 5l5 5-5 5 M19 10h-9a6 6 0 000 12',
+  clear:'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7',
+  save:'M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4'
+ };
+ function button(id,label,toggle=false) {
+  return `<button type="button" data-action="${id}" aria-label="${label}" title="${label}" ${toggle?'aria-pressed="false"':''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}"/></svg></button>`;
+ }
+ host.innerHTML=`<div class="sketch-tools" role="group" aria-label="Sketch tools">
+ <div>${button('pen','Pen',true)}${button('eraser','Eraser',true)}
+ <input type="color" aria-label="Ink color" title="Ink color" value="${sketch.ink}">
+ <select aria-label="Stroke width" title="Stroke width">${[2,5,10,18,28].map(n=>`<option value="${n}">${n} px</option>`).join('')}</select></div>
+ <div>${button('undo','Undo')}${button('redo','Redo')}${button('clear','Clear canvas')}${button('save','Download PNG')}</div></div>
+ <div class="sketch-stage"><canvas id="drawing" tabindex="0" aria-label="Sketch canvas. Use arrows to move and Shift plus arrows to draw. Home centers the pen."></canvas></div>`;
+ const canvas=host.querySelector('canvas'), ctx=canvas.getContext('2d');
+ if(!sketch.width) {
+  const portrait=host.clientWidth<460 && window.innerHeight>window.innerWidth;
+  sketch.width=portrait?800:1400;
+  sketch.height=portrait?1000:850;
+ }
+ canvas.width=sketch.width;
+ canvas.height=sketch.height;
+ canvas.style.setProperty('--ratio',canvas.width/canvas.height);
+ const buttons=Object.fromEntries([...host.querySelectorAll('[data-action]')].map(b=>[b.dataset.action,b]));
+ const size=host.querySelector('select'), color=host.querySelector('input');
+ size.value=String(sketch.size);
+ let cursor=[canvas.width/2,canvas.height/2], pointer=null, stroke=null, keyboard=false;
+ function controls(){
+  for(const t of ['pen','eraser']) buttons[t].setAttribute('aria-pressed',String(sketch.tool===t));
+  buttons.undo.disabled=sketch.index===0;
+  buttons.redo.disabled=sketch.index===sketch.steps.length;
+  buttons.clear.disabled=!sketch.index||sketch.steps[sketch.index-1].clear===true;
+ }
+ function plot(step,from,to){
+  ctx.strokeStyle=ctx.fillStyle=step.ink;
+  ctx.lineWidth=step.size;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  if(from===to){ctx.arc(...to,step.size/2,0,2*Math.PI);ctx.fill()}
+  else{ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke()}
+ }
+ function white(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
+ function redraw(){
+  white();
+  for(const step of sketch.steps.slice(0,sketch.index)){
+   if(step.clear){white();continue}
+   step.points.forEach((p,i)=>plot(step,step.points[Math.max(0,i-1)],p));
+  }
+  controls();
+ }
+ function append(step){sketch.steps.splice(sketch.index);sketch.steps.push(step);sketch.index++;controls()}
+ function begin(point){
+  stroke={points:[point],ink:sketch.tool==='eraser'?'#ffffff':sketch.ink,size:sketch.size};
+  cursor=point;append(stroke);plot(stroke,point,point);
+ }
+ function move(point){plot(stroke,cursor,point);stroke.points.push(point);cursor=point}
+ function position(e){
+  const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];
+ }
+ canvas.onpointerdown=e=>{
+  if(pointer!==null||e.button!==0)return;
+  keyboard=false;pointer=e.pointerId;canvas.setPointerCapture(pointer);begin(position(e));
+ };
+ canvas.onpointermove=e=>{if(pointer===e.pointerId)move(position(e))};
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+  if(pointer===e.pointerId){pointer=null;stroke=null}
+ };
+ canvas.onkeydown=e=>{
+  if(pointer!==null)return;
+  if(e.key==='Home'){e.preventDefault();keyboard=false;cursor=[canvas.width/2,canvas.height/2];return}
+  const delta={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key];
+  if(!delta)return;
+  e.preventDefault();e.stopPropagation();
+  const next=cursor.map((v,i)=>Math.max(0,Math.min(i?canvas.height:canvas.width,v+delta[i])));
+  if(e.shiftKey){if(!keyboard)begin(cursor);keyboard=true;move(next)}
+  else{keyboard=false;cursor=next}
+ };
+ canvas.onkeyup=canvas.onblur=()=>{keyboard=false};
+ for(const tool of ['pen','eraser'])buttons[tool].onclick=()=>{sketch.tool=tool;controls()};
+ color.oninput=()=>{sketch.ink=color.value;sketch.tool='pen';controls()};
+ size.onchange=()=>{sketch.size=Number(size.value)};
+ buttons.undo.onclick=()=>{sketch.index--;redraw()};
+ buttons.redo.onclick=()=>{sketch.index++;redraw()};
+ buttons.clear.onclick=()=>{append({clear:true});white()};
+ buttons.save.onclick=()=>{
+  const a=document.createElement('a');a.download='a-drawing-from-zeks-garden.png';a.href=canvas.toDataURL('image/png');a.click();
+ };
+ redraw();
+}
 function contact(){content.innerHTML=`<p class="eyebrow">Keep in touch</p><h2>Let’s compare notes.</h2><p class="lede">Interested in intelligent systems, mathematics, building software, or a painting worth looking at?</p><div class="links"><a class="primary" href="https://github.com/nikolas-AI" target="_blank" rel="noopener">Find me on GitHub</a><a class="primary" href="https://www.linkedin.com/in/prashant-subedi" target="_blank" rel="noopener">Connect on LinkedIn</a></div><button data-open="resume">View résumé information</button>`}
 function resume(){content.innerHTML=`<h2>Zek</h2><p class="lede">Computer Science undergraduate · Applied Mathematics minor</p><h3>Education</h3><p>Texas State University<br>Expected graduation: 2028</p><h3>Interests</h3><p>Artificial intelligence, machine learning, mathematics, and building software.</p><h3>Selected work</h3><p>${projects.slice(0,3).map(p=>escape(p.name)).join(' · ')}</p><p><a href="https://github.com/nikolas-AI">github.com/nikolas-AI</a></p><p class="muted">This is an education and project summary. A full résumé has not been supplied yet.</p><button id="download-summary" class="primary">Download profile summary</button>`;document.querySelector('#download-summary').onclick=()=>{const text='ZEK\n\nEDUCATION\nTexas State University\nComputer Science undergraduate\nMinor in Applied Mathematics\nExpected graduation: 2028\n\nINTERESTS\nArtificial intelligence, machine learning, mathematics, software, paintings, flowers.\n\nPROJECTS\n'+projects.map(p=>p.name+'\n'+p.url).join('\n\n')+'\n\nGitHub: https://github.com/nikolas-AI\n\nProfile summary; not a full resume.';const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='Zek-profile-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
 function guide(){content.innerHTML=`<h2>Everything has a place.</h2><p>The laptop holds my projects. The journal is about me. The art book is a collection of other artists’ paintings. The papers hold research and experiments. Open Sketchbook on the laptop to draw.</p><div class="links"><button data-open="projects">Open laptop</button><button data-open="about">Read journal</button><button data-open="art">Open art book</button><button data-open="research">Read research</button></div><h3>Getting around</h3><p>Use Tab to move between objects and controls, Enter to open them, and Escape to return to the garden. Project collections also support left and right arrow keys.</p><p>Drag to rotate the garden. The breeze follows your device’s reduced-motion preference.</p><p class="muted">The laptop is a Windows-inspired portfolio interface, not an operating system. No accounts or sign-in are needed. Drawings stay on your device.</p>`}
