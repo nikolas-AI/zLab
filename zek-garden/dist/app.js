@@ -16,7 +16,26 @@ function back(){
 }
 document.querySelector('#navigate-back').onclick=back;
 dialog.addEventListener('close',()=>navigationHistory.length=0);
-function open(page){
+let enteringLaptop=false;
+dialog.addEventListener('close',()=>window.gardenLaptop?.leave());
+function open(page,arrived=false){
+ if(enteringLaptop)return;
+ if(!arrived&&!dialog.open&&window.gardenLaptop&&['projects','drawing'].includes(page)){
+  enteringLaptop=true;
+  const started=window.gardenLaptop.enter(rect=>{
+   enteringLaptop=false;open('projects',true);
+   if(page==='drawing')content.querySelector('[data-paint]').click();
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const box=dialog.getBoundingClientRect();
+    const x=rect.left+rect.width/2-box.left-box.width/2;
+    const y=rect.top+rect.height/2-box.top-box.height/2;
+    dialog.animate([{transform:'translate('+x+'px,'+y+'px) scale('+rect.width/box.width+','+rect.height/box.height+')'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.42,0,.26,1)'});
+   }
+  });
+  if(!started)enteringLaptop=false;
+  return;
+ }
+
  if(page==='drawing'){open('projects');content.querySelector('[data-paint]').click();return}
  if(dialog.open)navigationHistory.push({nodes:[...content.childNodes],title:label.textContent,scroll:dialog.scrollTop,focus:document.activeElement});
  if(!dialog.open){returnFocus=document.activeElement;dialog.showModal()}content.className='';const names={about:'The journal / About Zek',projects:'The laptop / Zek’s workspace',art:'The art book / Works I’m looking at',research:'The papers / Research & experiments',drawing:'The sketchbook / Make something',contact:'Keep in touch',guide:'A little guide',resume:'Résumé / Education & interests'};label.textContent=names[page]||'Zek’s garden';({about,projects:desktop,art:artBook,research,drawing,contact,guide,resume}[page]||about)();dialog.scrollTop=0}
@@ -82,7 +101,7 @@ try {
 function desktop(){
  const apps=[['projects','File Explorer','folder'],['drawing','Sketchbook','paint'],['settings','Settings','gear']];
  const icons=apps.map(([page,name,icon])=>'<button '+(page==='projects'?'data-files':page==='drawing'?'data-paint':page==='settings'?'data-settings':'data-open="'+page+'"')+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
- content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="quick" aria-label="Quick settings" aria-expanded="false">&#9788;</button><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
+ content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span><input class="folder-search" type="search" placeholder="Search this folder" aria-label="Search this folder"></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="quick" aria-label="Quick settings" aria-expanded="false">&#9788;</button><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
  const explorer=content.querySelector('.explorer'),menu=content.querySelector('.launcher'),start=content.querySelector('#start');
  const shell=content.querySelector('.windows');
  const flyout=document.createElement('aside');
@@ -158,6 +177,7 @@ function desktop(){
   if(!menu.hidden&&!menu.contains(event.target)&&!start.contains(event.target))toggleMenu(false);
  });
  function applyPreferences(){
+  window.dispatchEvent(new CustomEvent("laptop-preferences",{detail:{...preferences}}));
   for(const [name,value] of Object.entries(preferences))shell.dataset[name]=value.toLowerCase();
   const now=new Date();
   clock.querySelector('small').textContent=now.toLocaleDateString([],{month:'numeric',day:'numeric'});
@@ -244,16 +264,16 @@ function desktop(){
  }
  function renderDirectory(){
   updateAddress();pane.replaceChildren();pane.onkeydown=null;explorer.scrollTop=0;
+  const search=explorer.querySelector('.folder-search');
+  search.value='';search.hidden=Boolean(directory.file);search.oninput=null;
   if(directory.file){
    const [title,fields]=documents[directory.file];
    pane.innerHTML='<article class="explorer-document"><h2>'+title+'</h2>'+fields.map(field=>'<h3>'+field[0].toUpperCase()+field.slice(1)+'</h3><p>'+escape(directory.project[field])+'</p>').join('')+'</article>';
    return;
   }
-  const search=document.createElement('input');search.type='search';search.className='folder-search';
-   search.placeholder='Search this folder';search.setAttribute('aria-label',search.placeholder);
-   const grid=document.createElement('div');grid.className='directory-grid';
+  const grid=document.createElement('div');grid.className='directory-grid';
    const status=document.createElement('small');status.className='folder-status';status.setAttribute('role','status');
-   pane.append(search,grid,status);
+   pane.append(grid,status);
    function filter(){
     const term=search.value.trim().toLowerCase();
     let count=0;
