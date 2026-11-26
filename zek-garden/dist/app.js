@@ -139,6 +139,61 @@ try {
  const saved = JSON.parse(localStorage.getItem('zek.desktop') || '{}');
  for(const [name,values] of Object.entries(optionSets)) if(values.includes(saved[name])) preferences[name]=saved[name];
 } catch {}
+const nightToggle=document.querySelector('#night-toggle');
+const sky=document.querySelector('.night-sky');
+const skyMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let cometTimer,cometFlight;
+function scheduleComet(){
+ clearTimeout(cometTimer);
+ cometFlight?.cancel();
+ if(preferences.theme!=='Dark'||skyMotion.matches||document.hidden)return;
+ cometTimer=setTimeout(flyComet,8000+Math.random()*24000);
+}
+function flyComet(){
+ const comet=document.createElement('span');
+ comet.className='garden-comet';
+ const direction=Math.random()<.5?-1:1;
+ const angle=(12+Math.random()*16)*Math.PI/180;
+ const dx=direction*sky.clientWidth*(.23+Math.random()*.22);
+ const dy=Math.abs(dx)*Math.tan(angle);
+ comet.style.left=((direction>0?8:50)+Math.random()*35)+'%';
+ comet.style.top=(3+Math.random()*23)+'%';
+ comet.style.setProperty('--heading',Math.atan2(dy,dx)+'rad');
+ sky.append(comet);
+ const flight=comet.animate([
+  {opacity:0,transform:'translate(0,0)'},
+  {opacity:.9,offset:.18},
+  {opacity:.75,offset:.68},
+  {opacity:0,transform:'translate('+dx+'px,'+dy+'px)'}
+ ],{duration:1600+Math.random()*1000,easing:'linear'});
+ cometFlight=flight;
+ flight.oncancel=()=>comet.remove();
+ flight.onfinish=()=>{comet.remove();cometFlight=null;scheduleComet()};
+}
+skyMotion.addEventListener('change',scheduleComet);
+document.addEventListener('visibilitychange',scheduleComet);
+function syncAppearance(){
+ const night=preferences.theme==='Dark';
+ document.documentElement.dataset.appearance=night?'night':'day';
+ nightToggle.setAttribute('aria-pressed',String(night));
+ nightToggle.title=night?'Switch to daylight':'Switch to night';
+ scheduleComet();
+}
+syncAppearance();
+nightToggle.onclick=()=>{
+ preferences.theme=preferences.theme==='Dark'?'Light':'Dark';
+ syncAppearance();
+ try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+};
+for(let i=0;i<84;i++){
+ const star=document.createElement('i');
+ star.style.left=Math.random()*100+'%';
+ star.style.top=Math.pow(Math.random(),1.45)*74+'%';
+ star.style.setProperty('--diameter',(Math.random()*1.55+.7)+'px');
+ star.style.setProperty('--period',(4+Math.random()*5)+'s');
+ star.style.animationDelay=(-Math.random()*9)+'s';
+ sky.append(star);
+}
 function desktop(){
  const apps=[
   ['projects','File Explorer','folder','files'],
@@ -182,7 +237,7 @@ function desktop(){
  shell.addEventListener('click',event=>{if(owner&&!flyout.contains(event.target)&&!event.target.closest('.system-tray'))dismissTray()});
  shell.addEventListener('keydown',event=>{if(event.key==='Escape'&&owner){event.preventDefault();const trigger=owner;dismissTray();trigger.focus()}});
  function savePreferences(){
-  applyPreferences();try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+  syncAppearance();applyPreferences();try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
  }
  const caption=explorer.querySelector('.caption');
  let grab=null;

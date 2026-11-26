@@ -1,15 +1,29 @@
 ﻿import * as THREE from './vendor/three.module.js';
 const mount=document.querySelector('#world'), labels=document.querySelector('#hotspots');
 try{
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setClearColor(0xffffff);mount.append(renderer.domElement);document.querySelector('#loading').hidden=true;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setClearColor(0xffffff,0);mount.append(renderer.domElement);document.querySelector('#loading').hidden=true;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xffffff,19,35);const camera=new THREE.PerspectiveCamera(34,1,.1,70);const target=new THREE.Vector3(0,1,0);let zoom=1, elevation=1, angle=.13,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-scene.add(new THREE.HemisphereLight(0xffffff,0xb2b9a0,2.8));const sun=new THREE.DirectionalLight(0xfff4db,3.1);sun.position.set(-5,10,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;scene.add(sun);
+const skyLight=new THREE.HemisphereLight(0xffffff,0xb2b9a0,2.8);scene.add(skyLight);const sun=new THREE.DirectionalLight(0xfff4db,3.1);sun.position.set(-5,10,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;scene.add(sun);
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});const green=mat('#456a30'),lightGreen=mat('#6c863c'),stemMat=mat('#496a31');const wood=mat('#c1a07c'),edge=mat('#855b35'),metal=mat('#c3c7c1',.35),black=mat('#202c29');
 const grain=document.createElement('canvas');grain.width=512;grain.height=256;const gc=grain.getContext('2d');gc.fillStyle='#c6a17a';gc.fillRect(0,0,512,256);for(let i=0;i<170;i++){const y=i*1.6;gc.strokeStyle=i%3?'#98724a28':'#e7ccaa55';gc.lineWidth=.5+(i%4)*.25;gc.beginPath();gc.moveTo(0,y);for(let x=0;x<=512;x+=8)gc.lineTo(x,y+Math.sin(x*.014+i)*2+Math.sin(x*.06+i)*.4);gc.stroke()}const grainMap=new THREE.CanvasTexture(grain);grainMap.colorSpace=THREE.SRGBColorSpace;wood.map=grainMap;wood.color.set('#ffffff');
 function mesh(geo,material,x=0,y=0,z=0,parent=scene){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function box(w,h,d,m,x,y,z,p=scene){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,p)}
 function sphere(x,y,z,s,m,p=scene){return mesh(new THREE.SphereGeometry(s,10,7),m,x,y,z,p)}
-mesh(new THREE.PlaneGeometry(200,200),mat('#ffffff'),0,-.04,0).rotation.x=-Math.PI/2;
+const groundMaterial=mat('#ffffff');groundMaterial.transparent=true;groundMaterial.depthWrite=false;
+mesh(new THREE.PlaneGeometry(200,200),groundMaterial,0,-.04,0).rotation.x=-Math.PI/2;
+const daylight=new THREE.Color(0xffffff),moonlight=new THREE.Color(0xacc8ff);
+const warmSun=new THREE.Color(0xfff4db),nightFog=new THREE.Color(0x17263a);
+let dusk=document.documentElement.dataset.appearance==='night'?1:0;
+function lightGarden(delta){
+ const target=document.documentElement.dataset.appearance==='night'?1:0;
+ dusk=reduce.matches?target:THREE.MathUtils.damp(dusk,target,4,delta/1000);
+ groundMaterial.opacity=1-dusk;
+ scene.fog.color.lerpColors(daylight,nightFog,dusk);
+ skyLight.color.lerpColors(daylight,moonlight,dusk);
+ skyLight.intensity=2.8-1.45*dusk;
+ sun.color.lerpColors(warmSun,moonlight,dusk);
+ sun.intensity=3.1-1.6*dusk;
+}
 const island=mesh(new THREE.CylinderGeometry(3.85,3.72,.065,80),mat('#627247'),0,.0,.2);island.scale.z=.8;
 // Curved botanical surfaces, shared between instances for a light GPU footprint.
 let seed=57;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
@@ -252,6 +266,7 @@ function animate(time){
  const delta=time-last;
  if(!flight&&delta<32)return;
  last=time;
+ lightGarden(delta);
  if(!paused)windTime.value+=Math.min(delta,80)/1000;
  const focused=document.activeElement;
  const highlight=!savedView&&(overLaptop||desktopControlHover||focused===entry||focused?.matches('#hotspots [data-open="projects"]:focus-visible'));

@@ -206,3 +206,37 @@ body.camera-moving :is(header,.intro,#hotspots,.view-controls,.garden-note,foote
 .windows[data-theme=dark] .word-preview{background:#353c46}
 .windows[data-theme=dark] .word-preview-bar{background:#272e38;color:#e2e9f3;border-color:#424d5a}
 .windows[data-theme=dark] .word-preview-bar a{color:#a8ceff}
+
+:root{--night-duration:1s}
+#navigation{align-items:center;flex-wrap:nowrap;gap:8px}
+#navigation #night-toggle{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;margin:0;border-radius:50%;border:1px solid #a8b5ae80}
+#night-toggle svg{width:21px;height:21px}
+#night-toggle svg>*{transform-origin:center;transition:opacity .35s,transform .5s}
+#night-toggle .sun-mark,[data-appearance=night] #night-toggle .moon-mark{opacity:0;transform:rotate(-35deg) scale(.6)}
+[data-appearance=night] #night-toggle .sun-mark{opacity:1;transform:none}
+.garden{background:white}
+.night-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;background:radial-gradient(ellipse at 72% 70%,#294353 0%,transparent 52%),linear-gradient(#090f21,#17263b 55%,#162b32);transition:opacity var(--night-duration) ease}
+.night-sky i{position:absolute;width:var(--diameter);height:var(--diameter);border-radius:50%;background:#e7edff;box-shadow:0 0 3px #d9e6ff77;animation:star-glimmer var(--period) ease-in-out infinite alternate;animation-play-state:paused}
+@keyframes star-glimmer{from{opacity:.22;transform:scale(.82)}to{opacity:1;transform:scale(1.18)}}
+.night-sky i:nth-child(9n){background:#fff3da;box-shadow:0 0 5px #d9e6ffaa}
+.garden-comet{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff6df;box-shadow:0 0 5px 1px #dceaff}
+.garden-comet::before{content:"";position:absolute;right:50%;top:0;width:clamp(36px,7vw,96px);height:2px;background:linear-gradient(90deg,transparent,#a8cbf17a 65%,#eff7ff);transform-origin:right center;transform:rotate(var(--heading));border-radius:100%}
+@media(prefers-reduced-motion:reduce){.garden-comet{display:none}}
+[data-appearance=night] .night-sky{opacity:1}
+[data-appearance=night] .night-sky i{animation-play-state:running}
+header,.garden .intro,.garden .intro p,.garden .education,.garden-note p,.garden .view-controls,.garden footer,.garden .camera-hint{transition-property:color,background-color,border-color,opacity;transition-duration:.65s}
+[data-appearance=night]{background:#101b2b}
+[data-appearance=night] :is(body>header,.garden .intro,.garden #loading){color:#f0f2ed}
+[data-appearance=night] .garden :is(.intro p,.education,.camera-hint,.garden-note p,footer){color:#d3dfdf}
+[data-appearance=night] .garden #laptop-entry{color:#d2efce}
+[data-appearance=night] :is(.garden .view-controls,.garden .hotspot){background:#182837ed;color:#e2eee8;border-color:#526773}
+[data-appearance=night] :is(body>header,.view-controls,footer) button:hover{background:#354555}
+[data-appearance=night] .distance-clouds{filter:brightness(.24) saturate(.72)}
+.distance-clouds{transition-property:opacity,transform,filter}
+[data-appearance=night] #sheet{background:#1b2935;border-color:#52616b;color:#e3eae5}
+[data-appearance=night] #sheet::backdrop{background:#08121ec2}
+[data-appearance=night] #sheet .sheet-heading{background:#233341;color:#eff3ed;border-color:#52616b}
+[data-appearance=night] #sheet-content>:is(.lede,.muted){color:#c6d4cf}
+[data-appearance=night] #sheet .reader{color:#28332b}
+[data-appearance=night] .sheet-heading button:hover{background:#374a56}
+@media(prefers-reduced-motion:reduce){.night-sky,.night-sky i,#night-toggle svg>*,header,.garden .intro,.garden .intro p,.garden .education,.garden-note p,.garden .view-controls,.garden footer,.garden .camera-hint{animation:none;transition:none}}
