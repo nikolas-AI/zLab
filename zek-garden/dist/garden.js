@@ -24,7 +24,7 @@ function windMaterial(material){
    float height=max(0.,gardenPoint.y-.08);
    float phase=breezeTime*1.75-gardenPoint.x*.88-gardenPoint.z*.46;
    float gust=.14*sin(phase)+.064*sin(phase*.52+.8)+.025*sin(phase*2.1);
-   vec3 bend=vec3(gust,-.28*gust*gust,.36*gust)*height*height;
+   vec3 bend=.82*vec3(gust,-.28*gust*gust,.36*gust)*height*height;
    mvPosition.xyz+=(viewMatrix*vec4(bend,0.)).xyz;
    gl_Position=projectionMatrix*mvPosition;
   `);
@@ -34,7 +34,7 @@ function windMaterial(material){
 function bladeGeometry(width,length,cup,leaf=false){
  const vertices=[],uv=[],indices=[],rows=12,cols=8;
  for(let i=0;i<=rows;i++){const t=i/rows;const profile=Math.pow(Math.sin(Math.PI*t),leaf?.85:.48);
-  for(let j=0;j<=cols;j++){const q=j/cols*2-1;vertices.push(q*width*profile,length*t,cup*t*t+Math.abs(q)**2*width*.28*profile+Math.sin(t*12)*.004);uv.push(j/cols,t)}}
+  for(let j=0;j<=cols;j++){const q=j/cols*2-1;vertices.push(q*width*profile,length*t,(leaf?cup*t*t:cup*(.65*Math.sin(Math.PI*t)-.8*t*t))+q*q*width*.42*profile+Math.cos(q*9)*.003*profile+Math.sin(t*15+q*4)*.006*Math.abs(q)*profile);uv.push(j/cols,t)}}
  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){let n=i*(cols+1)+j;indices.push(n,n+1,n+cols+1,n+1,n+cols+2,n+cols+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
@@ -52,7 +52,7 @@ function flower(x,z,height,color,scale=1,parent=scene){
  for(let j=0;j<3;j++){const leaf=mesh(leafGeo,leafMats[j%3],lean*.5,height*(.2+j*.19),0,g);leaf.rotation.set(.45+j*.25,j*2.4+x,-.7);leaf.scale.setScalar(.7+rnd()*.45)}
  const head=new THREE.Group();head.position.copy(tip);head.rotation.set((rnd()-.5)*.45,rnd()*6.28,(rnd()-.5)*.35);head.scale.setScalar(scale);g.add(head);
  const daisy=color===3,count=daisy?15:color===4?8:10,layers=daisy?1:2;
- for(let ring=0;ring<layers;ring++)for(let k=0;k<count;k++){const a=k/count*Math.PI*2+ring*.25;const petal=mesh(daisy?daisyGeo:petalGeo,petalMats[color],0,ring*.012,0,head);petal.rotation.set(Math.PI/2+(ring?.28:0),0,a);petal.scale.setScalar(ring?.77:1)}
+ for(let ring=0;ring<layers;ring++)for(let k=0;k<count;k++){const a=k/count*Math.PI*2+ring*.25;const petal=mesh(daisy?daisyGeo:petalGeo,petalMats[color],0,ring*.012,0,head);petal.rotation.order="YXZ";petal.rotation.set(1.43-ring*.30+.07*Math.sin(a*3+x),a,.06*Math.cos(k*2.4));petal.scale.setScalar((ring?.77:1)*(.96+.06*Math.sin(k*2.4+x)))}
  const center=mesh(diskGeometry,centerMat,0,.012,0,head);center.scale.setScalar(daisy?.052:.041);center.scale.y*=.55;
  for(let k=0;k<9;k++){const a=k*2.399,r=.012*Math.sqrt(k);const pollen=mesh(pollenGeometry,pollenMat,Math.cos(a)*r,.034,Math.sin(a)*r,head)}
  return g;
@@ -61,6 +61,27 @@ function flower(x,z,height,color,scale=1,parent=scene){
 const beds=Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2;return{x:Math.cos(a)*2.8,z:Math.sin(a)*2.1+.2,color:i%6}});
 for(let i=0;i<270;i++){const bed=beds[i%beds.length],x=bed.x+(rnd()-.5)*1.55,z=bed.z+(rnd()-.5)*1.2;if(x*x/15+((z-.2)**2)/9>1)continue;if(Math.abs(x)<1.72&&z>-.95&&z<1.2)continue;if(z>1&&Math.abs(x)<.85)continue;let h=.35+rnd()*.55+(z<-.8?.25:0);const f=flower(x,z,h,bed.color,.65+rnd()*.5);f.userData.wind=true}
 for(let i=0;i<310;i++){const a=rnd()*Math.PI*2,r=2+rnd()*1.8,x=Math.cos(a)*r,z=Math.sin(a)*r*.78+.2;if(z>1&&Math.abs(x)<.85)continue;const leaf=mesh(leafGeo,leafMats[i%3],x,.07,z);leaf.scale.setScalar(.65+rnd()*.8);leaf.rotation.set((rnd()-.5)*.8,a,(rnd()-.5)*1.5)}
+// Low hosta rosettes and airy seed grasses at the edges of the flower beds.
+const hostaBlade=bladeGeometry(.12,.49,.13,true);
+const grassBlade=bladeGeometry(.013,.66,.18,true);
+const seedSpike=new THREE.SphereGeometry(1,8,6);
+const straw=mat('#b79859');
+for(const [x,z,grass] of [[-2.8,.85,false],[2.55,1.35,false],[-1.8,-1.65,false],
+ [2.8,-.9,true],[-2.7,-1.1,true],[1.8,1.75,true]]){
+ const clump=new THREE.Group();clump.position.set(x,.08,z);clump.userData.wind=true;scene.add(clump);
+ const blades=grass?17:11;
+ for(let i=0;i<blades;i++){
+  const blade=mesh(grass?grassBlade:hostaBlade,leafMats[i%3],0,0,0,clump);
+  blade.rotation.order='YXZ';blade.rotation.set((grass?.12:.42)+rnd()*.62,i*2.4,0);
+  blade.scale.setScalar(.76+rnd()*.48);
+ }
+ if(grass)for(let i=0;i<5;i++){
+  const tip=new THREE.Vector3(Math.cos(i*2.4)*.22,.72+rnd()*.22,Math.sin(i*2.4)*.22);
+  segment(new THREE.Vector3(),tip,stemMat,clump);
+  const plume=mesh(seedSpike,straw,...tip.toArray(),clump);
+  plume.scale.set(.023,.09,.023);plume.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tip.clone().normalize());
+ }
+}
 // Desk, tapered legs, and a chair.
 box(3.15,.13,1.5,wood,0,1.45,0);box(3.1,.035,1.48,edge,0,1.38,0);for(const x of [-1.32,1.32])for(const z of [-.55,.55]){const leg=box(.1,1.36,.1,wood,x,.7,z);leg.rotation.z=x>0?-.04:.04}
 const chair=new THREE.Group();chair.position.set(0,0,1.25);scene.add(chair);box(.85,.13,.85,wood,0,.69,0,chair);for(const x of [-.32,.32])for(const z of [-.32,.32])box(.055,.68,.055,edge,x,.34,z,chair);box(.85,.55,.07,wood,0,1.12,.38,chair);box(.06,.45,.06,edge,-.36,.91,.38,chair);box(.06,.45,.06,edge,.36,.91,.38,chair);
@@ -69,7 +90,13 @@ const lid=new THREE.Group();lid.position.set(0,.03,-.3);lid.rotation.x=-.18;lapt
 const screenCanvas=document.createElement('canvas');screenCanvas.width=640;screenCanvas.height=400;const ctx=screenCanvas.getContext('2d');const grad=ctx.createLinearGradient(0,0,640,400);grad.addColorStop(0,'#abc4c5');grad.addColorStop(.6,'#476c58');grad.addColorStop(1,'#d2d8ad');ctx.fillStyle=grad;ctx.fillRect(0,0,640,400);ctx.fillStyle='#ffffff';ctx.font='22px sans-serif';ctx.fillText('Zek / workspace',33,55);for(let i=0;i<3;i++){ctx.fillStyle=['#eac779','#c8d9e3','#edb8a0'][i];ctx.fillRect(35,90+i*70,32,27)}ctx.fillStyle='#ffffffaa';ctx.fillRect(0,365,640,35);const screen=mesh(new THREE.PlaneGeometry(.86,.54),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(screenCanvas)}),0,.32,.021,lid);
 function book(x,z,w,d,color,angle=0){const g=new THREE.Group();g.position.set(x,1.55,z);g.rotation.y=angle;g.userData.page=x<-.8?'about':z<0?'research':'art';scene.add(g);box(w,.065,d,mat(color),0,0,0,g);box(w-.025,.04,d-.025,mat('#f2edda'),.005,.005,0,g);box(w,.012,d,mat(color),0,.035,0,g);return g}
 book(-1.02,.13,.48,.64,'#3a5c47',-.12);book(1.03,.18,.55,.67,'#b85e3e',.14);const papers=book(.93,-.49,.5,.37,'#e6e5d7',-.1);for(let i=0;i<4;i++){let p=box(.49,.008,.36,mat('#fcfbf4'),.93,1.6+i*.012,-.49);p.rotation.y=-.1+i*.025}for(let i=0;i<5;i++)box(.33,.001,.006,mat('#a8afa6'),.92,1.65,-.57+i*.03);
-const vase=mesh(new THREE.LatheGeometry([new THREE.Vector2(.075,0),new THREE.Vector2(.12,.07),new THREE.Vector2(.09,.23),new THREE.Vector2(.045,.29),new THREE.Vector2(.05,.31)],24),mat('#e5e4d4',.25),-1.25,1.54,-.48);const f=flower(-1.25,-.48,.62,3,.9);f.position.y=1.58;
+const vase=mesh(new THREE.LatheGeometry([new THREE.Vector2(.075,0),new THREE.Vector2(.12,.07),new THREE.Vector2(.09,.23),new THREE.Vector2(.045,.29),new THREE.Vector2(.05,.31)],24),mat('#e5e4d4',.25),-1.25,1.54,-.48);
+// Place each cut stem just inside the mouth. Its first leaf starts above the lip.
+for(const [offset,height,color,tilt,size] of [[-.014,.44,2,.39,.74],[.014,.59,3,-.32,.82]]){
+ const bloom=flower(vase.position.x+offset,vase.position.z,height,color,size);
+ bloom.position.y=vase.position.y+.29;
+ bloom.rotation.z=tilt;
+}
 const pencil=mesh(new THREE.CylinderGeometry(.018,.018,.42,6),mat('#c8a047'),-.63,1.56,.3);pencil.rotation.z=Math.PI/2;pencil.rotation.y=.3;
 laptop.userData.page='projects';
 // Batch static botanical geometry into GPU instances; preserve a few live stems for the breeze.

@@ -115,9 +115,63 @@ try {
 function desktop(){
  const apps=[['projects','Projects','folder'],['drawing','Sketchbook','paint'],['settings','Settings','gear']];
  const icons=apps.map(([page,name,icon])=>'<button '+(page==='projects'?'data-files':page==='drawing'?'data-paint':page==='settings'?'data-settings':'data-open="'+page+'"')+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
- content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">−</button><button id="max" aria-label="Toggle maximized window">□</button><button id="dismiss" aria-label="Close Explorer">×</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><time>'+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</time></div></div>';
+ content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">−</button><button id="max" aria-label="Toggle maximized window">□</button><button id="dismiss" aria-label="Close Explorer">×</button></div><div class="path"><button id="window-back">Back</button><span id="location">This PC　›　Projects</span></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="quick" aria-label="Quick settings" aria-expanded="false">&#9788;</button><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
  const explorer=content.querySelector('.explorer'),menu=content.querySelector('.launcher'),start=content.querySelector('#start');
  const shell=content.querySelector('.windows');
+ const flyout=document.createElement('aside');
+ flyout.className='tray-flyout';flyout.hidden=true;shell.append(flyout);
+ const clock=shell.querySelector('#clock'), quick=shell.querySelector('#quick');
+ let displayedMonth=new Date(), owner=null;
+ function dismissTray(){
+  flyout.hidden=true;owner?.setAttribute('aria-expanded','false');owner=null;
+ }
+ function renderCalendar(){
+  const year=displayedMonth.getFullYear(), month=displayedMonth.getMonth(), today=new Date();
+  const first=new Date(year,month,1).getDay(), days=new Date(year,month+1,0).getDate();
+  const cells=Array.from({length:first},()=>'<span></span>');
+  for(let day=1;day<=days;day++){
+   const current=year===today.getFullYear()&&month===today.getMonth()&&day===today.getDate();
+   cells.push('<span'+(current?' aria-current="date"':'')+'>'+day+'</span>');
+  }
+  flyout.innerHTML='<div class="month-head"><strong>'+displayedMonth.toLocaleString([],{month:'long',year:'numeric'})+'</strong><button aria-label="Previous month">‹</button><button aria-label="Next month">›</button></div><div class="month-grid">'+['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>'<b>'+d+'</b>').join('')+cells.join('')+'</div>';
+  flyout.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+   displayedMonth=new Date(year,month+(i?1:-1),1);renderCalendar();flyout.querySelectorAll('button')[i].focus();
+  });
+ }
+ function showTray(button){
+  const wasOpen=owner===button;dismissTray();toggleMenu(false);if(wasOpen)return;
+  owner=button;button.setAttribute('aria-expanded','true');flyout.hidden=false;
+  if(button===clock){displayedMonth=new Date();renderCalendar()}
+  else{
+   flyout.innerHTML='<strong>Quick settings</strong><button class="theme-toggle">Dark mode</button><button class="open-settings">Open Settings</button>';
+   const theme=flyout.querySelector('.theme-toggle');
+   theme.setAttribute('aria-pressed',String(preferences.theme==='Dark'));
+   theme.onclick=()=>{preferences.theme=preferences.theme==='Dark'?'Light':'Dark';savePreferences();theme.setAttribute('aria-pressed',String(preferences.theme==='Dark'));const select=shell.querySelector("select[name=theme]");if(select)select.value=preferences.theme};
+   flyout.querySelector('.open-settings').onclick=()=>{dismissTray();launch('settings')};
+  }
+  flyout.querySelector('button').focus();
+ }
+ clock.onclick=()=>showTray(clock);quick.onclick=()=>showTray(quick);
+ shell.addEventListener('click',event=>{if(owner&&!flyout.contains(event.target)&&!event.target.closest('.system-tray'))dismissTray()});
+ shell.addEventListener('keydown',event=>{if(event.key==='Escape'&&owner){event.preventDefault();const trigger=owner;dismissTray();trigger.focus()}});
+ function savePreferences(){
+  applyPreferences();try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+ }
+ const caption=explorer.querySelector('.caption');
+ let grab=null;
+ caption.onpointerdown=event=>{
+  if(event.button!==0||event.target.closest('button')||explorer.classList.contains('maximized'))return;
+  grab={x:event.clientX,y:event.clientY,left:explorer.offsetLeft,top:explorer.offsetTop};
+  explorer.style.width=explorer.offsetWidth+'px';explorer.style.height=explorer.offsetHeight+'px';
+  explorer.style.right='auto';explorer.style.bottom='auto';caption.setPointerCapture(event.pointerId);
+ };
+ caption.onpointermove=event=>{
+  if(!grab)return;
+  explorer.style.left=Math.max(0,Math.min(shell.clientWidth-explorer.offsetWidth,grab.left+event.clientX-grab.x))+'px';
+  explorer.style.top=Math.max(0,Math.min(shell.clientHeight-90,grab.top+event.clientY-grab.y))+'px';
+ };
+ caption.onlostpointercapture=()=>grab=null;
+ caption.ondblclick=event=>{if(!event.target.closest('button'))shell.querySelector('#max').click()};
  const search=menu.querySelector('.app-search');
  function filterApps(){
   const term=search.value.trim().toLowerCase();
@@ -138,6 +192,7 @@ function desktop(){
  function applyPreferences(){
   for(const [name,value] of Object.entries(preferences))shell.dataset[name]=value.toLowerCase();
   const now=new Date();
+  clock.querySelector('small').textContent=now.toLocaleDateString([],{month:'numeric',day:'numeric'});
   shell.querySelector('time').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:preferences.clock==='12-hour'});
  }
  applyPreferences();
@@ -151,8 +206,7 @@ function desktop(){
   view.innerHTML='<section class="personalization"><h2>Personalization</h2><div class="wall-preview" aria-hidden="true"></div>'+
    Object.entries(optionSets).map(([name,values])=>'<label>'+labels[name]+'<select name="'+name+'">'+values.map(value=>'<option'+(value===preferences[name]?' selected':'')+'>'+value+'</option>').join('')+'</select></label>').join('')+'</section>';
   view.querySelectorAll('select').forEach(select=>select.onchange=()=>{
-   preferences[select.name]=select.value;applyPreferences();
-   try{localStorage.setItem('zek.desktop',JSON.stringify(preferences))}catch{}
+   preferences[select.name]=select.value;savePreferences();
   });
  }
  function toggleMenu(value){menu.hidden=!value;start.setAttribute('aria-expanded',String(value))}
@@ -173,6 +227,7 @@ function desktop(){
    const saved=sessions.get(app);
    if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
    else if(paint)drawing(pane);else if(app==='settings')settings(pane);else renderProjects();
+   if(app==='settings')pane.querySelectorAll('select').forEach(select=>select.value=preferences[select.name]);
   }
   for(const [key,selector] of Object.entries({settings:'[data-settings]',projects:'[data-files]',drawing:'[data-paint]'}))
    shell.querySelector('.winbar '+selector).setAttribute('aria-pressed',String(key===app));
