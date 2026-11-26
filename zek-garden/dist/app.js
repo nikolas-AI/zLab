@@ -139,9 +139,16 @@ try {
  for(const [name,values] of Object.entries(optionSets)) if(values.includes(saved[name])) preferences[name]=saved[name];
 } catch {}
 function desktop(){
- const apps=[['projects','File Explorer','folder'],['drawing','Sketchbook','paint'],['settings','Settings','gear']];
- const icons=apps.map(([page,name,icon])=>'<button '+(page==='projects'?'data-files':page==='drawing'?'data-paint':page==='settings'?'data-settings':'data-open="'+page+'"')+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
- content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back" type="button" aria-label="Go back"><span aria-hidden="true">&larr;</span></button><span id="location">This PC　›　Projects</span><input class="folder-search" type="search" placeholder="Search this folder" aria-label="Search this folder"></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button><button data-files aria-label="File Explorer"><i class="glyph folder"></i></button><button data-paint aria-label="Sketchbook"><i class="glyph paint"></i></button><button data-settings aria-label="Settings"><i class="glyph gear"></i></button><div class="system-tray"><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
+ const apps=[
+  ['projects','File Explorer','folder','files'],
+  ['drawing','Sketchbook','paint','paint'],
+  ['notepad','Notepad','paper','note'],
+  ['terminal','Terminal','terminal-icon','terminal'],
+  ['settings','Settings','gear','settings']
+ ];
+ const icons=apps.map(([,name,icon,key])=>'<button data-'+key+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
+ const pinned=apps.map(([,name,icon,key])=>'<button data-'+key+' aria-label="'+name+'"><i aria-hidden="true" class="glyph '+icon+'"></i></button>').join('');
+ content.innerHTML='<div class="windows"><div class="shortcuts">'+icons+'</div><section class="explorer" hidden><div class="caption"><strong id="app-name">File Explorer</strong><button id="min" aria-label="Minimize">&#x2212;</button><button id="max" aria-label="Toggle maximized window">&#x25a1;</button><button id="dismiss" aria-label="Close window">&#x00d7;</button></div><div class="path"><button id="window-back" type="button" aria-label="Go back"><span aria-hidden="true">&larr;</span></button><span id="location">This PC　›　Projects</span><input class="folder-search" type="search" placeholder="Search this folder" aria-label="Search this folder"></div><div id="project-window"></div></section><section class="launcher" hidden><input type="search" class="app-search" placeholder="Search apps" aria-label="Search apps"><b>Pinned apps</b><div>'+icons+'</div><p class="empty-search" hidden>No matching apps</p><button class="exit-laptop">Return to garden</button></section><div class="winbar"><button id="start" aria-label="Start menu" aria-expanded="false"><i class="winlogo"></i></button>'+pinned+'<div class="system-tray"><button id="clock" aria-label="Open calendar" aria-expanded="false"><time></time><small></small></button></div></div></div>';
  const explorer=content.querySelector('.explorer'),menu=content.querySelector('.launcher'),start=content.querySelector('#start');
  const shell=content.querySelector('.windows');
  const flyout=document.createElement('aside');
@@ -235,31 +242,98 @@ function desktop(){
  menu.addEventListener('click',event=>{if(event.target.closest('[data-open]'))toggleMenu(false)});
  let activeApp='';
  const sessions=new Map();
+ const editors=new Map();
+ const filePrefix='zek.desktop.file.';
+ const shortcuts=shell.querySelector('.shortcuts');
+ function refreshFiles(){
+  shortcuts.querySelectorAll('.desktop-file').forEach(b=>b.remove());
+  try{
+   for(const key of Object.keys(localStorage).filter(key=>key.startsWith(filePrefix)).sort()){
+    const file=JSON.parse(localStorage.getItem(key));
+    const b=document.createElement('button');
+    b.className='desktop-file';b.title=file.name;
+    const icon=document.createElement('i');icon.className='glyph '+(file.app==='drawing'?'paint':'paper');icon.setAttribute('aria-hidden','true');
+    const name=document.createElement('span');name.textContent=file.name;
+    b.append(icon,name);shortcuts.append(b);
+    b.onclick=()=>launch(file.app,key);
+   }
+  }catch{/* Editors also work when storage is unavailable. */}
+ }
+ refreshFiles();
+ function editorBar(app,key,file){
+  const note=app==='notepad',ext=note?'.txt':'.png';
+  const bar=document.createElement('div');bar.className='editor-bar';
+  bar.innerHTML='<input aria-label="File name" maxlength="80"><button type="button" data-new>New</button><button type="button" data-store title="Save on the portfolio desktop">Save</button><button type="button" data-download title="Download to your device">Download</button>';
+  const title=bar.querySelector('input');
+  const footer=document.createElement('div');footer.className='editor-footer';
+  const status=document.createElement('span');status.setAttribute('role','status');footer.append(status);
+  const clearStatus=()=>{status.textContent=''};
+  title.oninput=clearStatus;
+  title.value=file?.name||('Untitled '+(note?'note':'sketch')+ext);
+  function filename(){
+   const name=title.value.trim()||('Untitled '+(note?'note':'sketch'));
+   return name.toLowerCase().endsWith(ext)?name:name+ext;
+  }
+  pane.prepend(bar);
+  bar.querySelector('[data-new]').onclick=()=>launch(app,filePrefix+crypto.randomUUID());
+  const actions=note?notepad(pane,file?.data):drawing(pane,file?.data,clearStatus);
+  if(note){
+   const area=pane.querySelector('textarea'),counts=document.createElement('span');
+   counts.className='note-counts';footer.append(counts);
+   function updateCounts(){
+    const text=area.value,lines=text.split('\n').length,words=(text.match(/\S+/g)||[]).length;
+    counts.textContent=lines+' line'+(lines===1?'':'s')+' · '+words+' word'+(words===1?'':'s');
+   }
+   area.oninput=()=>{clearStatus();updateCounts()};
+   updateCounts();
+  }
+  pane.append(footer);
+  bar.querySelector('[data-store]').onclick=()=>{
+   const name=filename();
+   try{
+    localStorage.setItem(key,JSON.stringify({app,name,data:actions.snapshot()}));
+    title.value=name;refreshFiles();status.textContent='Saved to desktop';
+   }catch{status.textContent='Save failed. Use Download.'}
+  };
+  bar.querySelector('[data-download]').onclick=()=>actions.download(filename());
+  pane.onkeydown=e=>{
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();bar.querySelector('[data-store]').click()}
+  };
+ }
  const directory={folder:null,project:null,file:null};
  const pane=content.querySelector('#project-window');
- function launch(app){
+ let sessionKey='';
+ function launch(app,requestedKey){
+  const editable=app==='drawing'||app==='notepad';
+  const key=editable?(requestedKey||editors.get(app)||filePrefix+crypto.randomUUID()):app;
+  let file=null;
+  if(requestedKey&&!sessions.has(key)&&key!==sessionKey){
+   try{file=JSON.parse(localStorage.getItem(key))}catch{/* Start with a blank document. */}
+  }
+  if(editable)editors.set(app,key);
   toggleMenu(false);explorer.hidden=false;
-  if(activeApp!==app){
-   if(activeApp)sessions.set(activeApp,{nodes:[...pane.childNodes],keyHandler:pane.onkeydown,scroll:explorer.scrollTop});
-   activeApp=app;
+  if(sessionKey!==key){
+   if(activeApp)sessions.set(sessionKey,{nodes:[...pane.childNodes],keyHandler:pane.onkeydown,scroll:explorer.scrollTop});
+   activeApp=app;sessionKey=key;
    const paint=app==='drawing';
-   content.querySelector('#app-name').textContent=paint?'Sketchbook':app==='settings'?'Settings':'File Explorer';
+   content.querySelector('#app-name').textContent=apps.find(([id])=>id===app)[1];
    content.querySelector('#location').textContent=paint?'Sketchbook':app==='settings'?'Settings / Personalization':'This PC / Projects';
    pane.onkeydown=null;
-   const saved=sessions.get(app);
+   const saved=sessions.get(key);
    if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
-   else if(paint)drawing(pane);else if(app==='settings')settings(pane);else renderDirectory();
+   else if(editable){pane.replaceChildren();editorBar(app,key,file)}
+   else if(app==='terminal')terminal(pane);else if(app==='settings')settings(pane);else renderDirectory();
    if(app==='settings')pane.querySelectorAll('select').forEach(select=>select.value=preferences[select.name]);
   }
-  for(const [key,selector] of Object.entries({settings:'[data-settings]',projects:'[data-files]',drawing:'[data-paint]'}))
-   shell.querySelector('.winbar '+selector).setAttribute('aria-pressed',String(key===app));
+  for(const [id,,,key] of apps)
+   shell.querySelector('.winbar [data-'+key+']').setAttribute('aria-pressed',String(id===app));
   explorer.querySelector('.path').hidden=app!=='projects';
   if(app==='projects')updateAddress();
-  content.querySelector('#min').focus();
+  (app==='terminal'?pane.querySelector('.terminal-input'):app==='notepad'?pane.querySelector('textarea'):content.querySelector('#min')).focus();
  }
- content.querySelectorAll('[data-files]').forEach(button=>button.onclick=()=>launch('projects'));
- content.querySelectorAll('[data-paint]').forEach(button=>button.onclick=()=>launch('drawing'));
- content.querySelectorAll('[data-settings]').forEach(button=>button.onclick=()=>launch('settings'));
+ for(const [id,,,key] of apps)
+  content.querySelectorAll('[data-'+key+']').forEach(button=>button.onclick=()=>launch(id));
+ function activeShortcut(){return shell.querySelector('.winbar [aria-pressed="true"]')||start}
  function windowBack(){
   if(activeApp==='projects'){
    if(directory.file!==null)directory.file=null;
@@ -268,11 +342,11 @@ function desktop(){
    else{explorer.hidden=true;content.querySelector('[data-files]').focus();return}
    renderDirectory();return;
   }
-  explorer.hidden=true;content.querySelector(activeApp==='drawing'?'[data-paint]':activeApp==='settings'?'[data-settings]':'[data-files]').focus();
+  explorer.hidden=true;activeShortcut().focus();
  }
  content.querySelector('#window-back').onclick=windowBack;
- content.querySelector('#min').onclick=()=>{explorer.hidden=true;content.querySelector('.winbar [data-files]').focus()};
- content.querySelector('#dismiss').onclick=()=>{if(activeApp==='projects')Object.assign(directory,{folder:null,project:null,file:null});sessions.delete(activeApp);shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
+ content.querySelector('#min').onclick=()=>{explorer.hidden=true;activeShortcut().focus()};
+ content.querySelector('#dismiss').onclick=()=>{if(activeApp==='projects')Object.assign(directory,{folder:null,project:null,file:null});sessions.delete(sessionKey);editors.delete(activeApp);sessionKey='';shell.querySelector('.winbar [aria-pressed=true]')?.setAttribute('aria-pressed','false');activeApp='';explorer.hidden=true;content.querySelector('#project-window').replaceChildren();content.querySelector('[data-files]').focus()};
  const maximize=content.querySelector('#max');
  maximize.onclick=()=>{
   const full=explorer.classList.toggle('maximized');
@@ -372,8 +446,18 @@ function artBook(){
  }
  spreadReader(Math.ceil(art.length/2),page,'art-book');
 }
-const sketch = { steps: [], index: 0, width: 0, height: 0, ink: '#356447', size: 5, tool: 'pen' };
-function drawing(host=content) {
+function notepad(host,text=''){
+ const area=document.createElement('textarea');area.className='note-paper';area.setAttribute('aria-label','Note text');area.value=text;host.append(area);
+ return {
+  snapshot:()=>area.value,
+  download(name){
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([area.value],{type:'text/plain;charset=utf-8'}));
+   a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+ };
+}
+function drawing(host=content,data,changed=()=>{}) {
+ const sketch=data||{ steps: [], index: 0, width: 0, height: 0, ink: '#356447', size: 5, tool: 'pen' };
  const icons = {
   pen:'M4 20l4-1 12-12-3-3L5 16z M14 7l3 3',
   eraser:'M3 14l10-10 7 7-9 9H9z M7 10l7 7 M11 20h10',
@@ -385,12 +469,12 @@ function drawing(host=content) {
  function button(id,label,toggle=false) {
   return `<button type="button" data-action="${id}" aria-label="${label}" title="${label}" ${toggle?'aria-pressed="false"':''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[id]}"/></svg></button>`;
  }
- host.innerHTML=`<div class="sketch-tools" role="group" aria-label="Sketch tools">
+ host.insertAdjacentHTML('beforeend',`<div class="sketch-tools" role="group" aria-label="Sketch tools">
  <div>${button('pen','Pen',true)}${button('eraser','Eraser',true)}
  <input type="color" aria-label="Ink color" title="Ink color" value="${sketch.ink}">
  <select aria-label="Stroke width" title="Stroke width">${[2,5,10,18,28].map(n=>`<option value="${n}">${n} px</option>`).join('')}</select></div>
- <div>${button('undo','Undo')}${button('redo','Redo')}${button('clear','Clear canvas')}${button('save','Download PNG')}</div></div>
- <div class="sketch-stage"><canvas id="drawing" tabindex="0" aria-label="Sketch canvas. Use arrows to move and Shift plus arrows to draw. Home centers the pen."></canvas></div>`;
+ <div>${button('undo','Undo')}${button('redo','Redo')}${button('clear','Clear canvas')}</div></div>
+ <div class="sketch-stage"><canvas id="drawing" tabindex="0" aria-label="Sketch canvas. Use arrows to move and Shift plus arrows to draw. Home centers the pen."></canvas></div>`);
  const canvas=host.querySelector('canvas'), ctx=canvas.getContext('2d');
  if(!sketch.width) {
   const portrait=host.clientWidth<460 && window.innerHeight>window.innerWidth;
@@ -401,7 +485,7 @@ function drawing(host=content) {
  canvas.height=sketch.height;
  canvas.style.setProperty('--ratio',canvas.width/canvas.height);
  const buttons=Object.fromEntries([...host.querySelectorAll('[data-action]')].map(b=>[b.dataset.action,b]));
- const size=host.querySelector('select'), color=host.querySelector('input');
+ const size=host.querySelector('select'), color=host.querySelector('input[type=color]');
  size.value=String(sketch.size);
  let cursor=[canvas.width/2,canvas.height/2], pointer=null, stroke=null, keyboard=false;
  function controls(){
@@ -427,7 +511,7 @@ function drawing(host=content) {
   }
   controls();
  }
- function append(step){sketch.steps.splice(sketch.index);sketch.steps.push(step);sketch.index++;controls()}
+ function append(step){changed();sketch.steps.splice(sketch.index);sketch.steps.push(step);sketch.index++;controls()}
  function begin(point){
   stroke={points:[point],ink:sketch.tool==='eraser'?'#ffffff':sketch.ink,size:sketch.size};
   cursor=point;append(stroke);plot(stroke,point,point);
@@ -459,13 +543,156 @@ function drawing(host=content) {
  for(const tool of ['pen','eraser'])buttons[tool].onclick=()=>{sketch.tool=tool;controls()};
  color.oninput=()=>{sketch.ink=color.value;sketch.tool='pen';controls()};
  size.onchange=()=>{sketch.size=Number(size.value)};
- buttons.undo.onclick=()=>{sketch.index--;redraw()};
- buttons.redo.onclick=()=>{sketch.index++;redraw()};
+ buttons.undo.onclick=()=>{changed();sketch.index--;redraw()};
+ buttons.redo.onclick=()=>{changed();sketch.index++;redraw()};
  buttons.clear.onclick=()=>{append({clear:true});white()};
- buttons.save.onclick=()=>{
-  const a=document.createElement('a');a.download='a-drawing-from-zeks-garden.png';a.href=canvas.toDataURL('image/png');a.click();
- };
  redraw();
+ return {
+  snapshot:()=>sketch,
+  download(name){
+   const a=document.createElement('a');a.download=name;a.href=canvas.toDataURL('image/png');a.click();
+  }
+ };
+}
+function terminal(host){
+ const prompt='Zek@Garden ~>';
+ host.innerHTML=`<section class="terminal-session" aria-label="Portfolio terminal">
+ <div class="terminal-log" role="log" aria-label="Terminal output"></div>
+ <form class="terminal-line"><label><span aria-hidden="true"></span>
+ <input class="terminal-input" aria-label="Terminal command" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label></form></section>`;
+ const session=host.querySelector('.terminal-session'), log=session.querySelector('.terminal-log');
+ const form=session.querySelector('form'), input=form.querySelector('input');
+ form.querySelector('span').textContent=prompt;
+ const history=[];
+ let index=0,draft='';
+ function print(text,kind=''){
+  const line=document.createElement('div');
+  line.className=kind;line.textContent=text;log.append(line);
+ }
+ let specimen=null;
+ const shelfKey='zek.terminal.herbarium.v1';
+ function savedSeeds(){
+  const seeds=JSON.parse(localStorage.getItem(shelfKey)||'[]');
+  return Array.isArray(seeds)?seeds.filter(s=>typeof s==='string'&&s.length<=64):[];
+ }
+ function grow(word){
+  if(!word.trim()||word.length>64)return 'Usage: grow <word or phrase, up to 64 characters>';
+  const seed=word.trim().normalize('NFC').toLowerCase();
+  let state=2166136261;
+  for(const char of seed)state=Math.imul(state^char.codePointAt(0),16777619);
+  function random(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
+  const canvas=document.createElement('canvas');
+  canvas.width=360;canvas.height=208;canvas.className='terminal-flower';
+  const ctx=canvas.getContext('2d');
+  const palettes=[
+   ['apricot','#ffa284','#ffcf98'],['lilac','#b399f1','#dfc5ff'],
+   ['rose','#ee87a0','#ffc2c3'],['gold','#f4b94b','#ffdf91'],
+   ['cornflower','#709ee9','#b5d9ff']
+  ];
+  const [color,petal,light]=palettes[Math.floor(random()*palettes.length)];
+  const petals=5+Math.floor(random()*6),length=10+random()*6,width=3+random()*4;
+  const stalks=3+Math.floor(random()*3);
+  ctx.fillStyle='#111c20';ctx.fillRect(0,0,360,208);
+  for(let i=0;i<225;i++){
+   ctx.fillStyle=i%4?'#1d2b2e':'#31413d';ctx.fillRect(random()*360,random()*208,1,1);
+  }
+  function oval(x,y,rx,ry,angle,fill){
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();
+  }
+  for(let i=0;i<stalks;i++){
+   const t=i/(stalks-1),x=58+t*244+(random()-.5)*20,y=44+Math.abs(t-.5)*64+random()*18;
+   const base=177+(t-.5)*40, bend=(x-base)*.22;
+   ctx.beginPath();ctx.moveTo(base,193);ctx.quadraticCurveTo(base+bend,133,x,y);ctx.strokeStyle='#76a28a';ctx.lineWidth=1.7;ctx.stroke();
+   for(let j=1;j<=3;j++){
+    const u=j*.18,v=1-u,side=(i+j)%2?1:-1;
+    const lx=v*v*base+2*v*u*(base+bend)+u*u*x,ly=v*v*193+2*v*u*133+u*u*y;
+    oval(lx+side*7,ly-6,11,3.1,-side*.68,j%2?'#658f77':'#94b194');
+   }
+   const rot=random()*Math.PI,scale=.72+random()*.5;
+   for(let j=0;j<petals;j++){
+    const a=rot+j*Math.PI*2/petals;
+    oval(x+Math.cos(a)*length*.75*scale,y+Math.sin(a)*length*.75*scale,length*scale,width*scale,a,j%3?petal:light);
+   }
+   oval(x,y,4*scale,4*scale,0,'#e9bd69');oval(x-1,y-1,1.4,1.4,0,'#fff0ab');
+  }
+  const description=stalks+' '+color+' flowers with '+petals+' petals each';
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',description);
+  log.append(canvas);specimen={seed,canvas};
+  return seed+'  ·  '+description;
+ }
+ function keep(){
+  if(!specimen)return 'Grow a flower first.';
+  try{
+   const seeds=savedSeeds();
+   if(seeds.includes(specimen.seed))return 'Already in your herbarium.';
+   localStorage.setItem(shelfKey,JSON.stringify([...seeds,specimen.seed]));
+   return 'Pressed “'+specimen.seed+'” into your herbarium.';
+  }catch{return 'Browser storage is unavailable. Use export to keep a PNG.'}
+ }
+ function herbarium(number){
+  try{
+   const seeds=savedSeeds();
+   if(!number)return seeds.length?seeds.map((seed,i)=>(i+1)+'  '+seed).join('\n'):'No pressed flowers yet. Try grow dusk, then press.';
+   if(!/^[1-9]\d*$/.test(number)||!seeds[Number(number)-1])return 'Choose a number listed by herbarium.';
+   return grow(seeds[Number(number)-1]);
+  }catch{return 'Your herbarium could not be read.'}
+ }
+ const commands=new Map([
+  ['help',['List commands and what they do.',()=>Array.from(commands,([name,[description]])=>name.padEnd(10)+description).join('\n')]],
+  ['whoami',['Meet the person behind this garden.',()=>'Zek · Computer Science at Texas State University, class of 2028.\nApplied Mathematics minor. Interested in AI, machine learning, and painting.']],
+  ['projects',['List the projects in File Explorer.',()=>projects.map(p=>p.name).join('\n')||'No projects loaded.']],
+  ['project',['Read a project. Usage: project <name>',name=>{
+   const p=projects.find(p=>p.name.toLowerCase()===name.toLowerCase());
+   return p?[p.name,p.summary,p.url].filter(Boolean).join('\n'):name?'Project not found. Type projects for exact names.':'Usage: project <name>';
+  }]],
+  ['grow',['Grow a repeatable flower study. Usage: grow <word>',grow]],
+  ['press',['Keep your latest flower in this browser.',keep]],
+  ['herbarium',['List pressed flowers, or revisit one: herbarium <number>',herbarium]],
+  ['export',['Download your latest flower as a PNG.',()=>{
+   if(!specimen)return 'Grow a flower first.';
+   const link=document.createElement('a');link.href=specimen.canvas.toDataURL('image/png');
+   link.download=(specimen.seed.replace(/[^a-z0-9-]+/g,'-').slice(0,50)||'garden-flower')+'.png';link.click();
+   return 'PNG ready.';
+  }]],
+  ['art',['Pull a painting from the art book. Optionally add an artist name.',query=>{
+   const pool=art.filter(work=>String(work.artist).toLowerCase().includes(query.toLowerCase()));
+   if(!pool.length)return query?'No matching artist in the art book.':'The art book is unavailable.';
+   const work=pool[Math.floor(Math.random()*pool.length)];
+   const img=document.createElement('img');img.className='terminal-art';img.alt=work.title;img.src=work.image;
+   log.append(img);return work.title+'\n'+work.artist+' · '+work.date;
+  }]],
+  ['github',['Show my GitHub address.',()=>'https://github.com/nikolas-AI']],
+  ['history',['Show commands from this session.',()=>history.map((line,i)=>(i+1)+'  '+line).join('\n')]],
+  ['clear',['Clear the terminal screen.',()=>{log.replaceChildren()}]]
+ ]);
+ print('Garden Terminal','terminal-title');
+ print('Try grow dusk, or type help for all commands.','terminal-hint');
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const line=input.value.trim();input.value='';
+  if(!line)return;
+  history.push(line);index=history.length;draft='';
+  print(prompt+' '+line,'terminal-echo');
+  const [,name,args]=line.match(/^(\S+)\s*(.*)$/);
+  const cmd=commands.get(name.toLowerCase());
+  const result=cmd?cmd[1](args):'Unknown command: '+name+'. Type help for commands.';
+  if(result)print(result);
+  input.scrollIntoView({block:'nearest'});
+ };
+ input.onkeydown=event=>{
+  if(event.key==='Tab'&&!event.shiftKey&&input.value.trim()&&!/\s/.test(input.value)){
+   const matches=[...commands.keys()].filter(name=>name.startsWith(input.value.toLowerCase()));
+   if(matches.length===1&&input.value!==matches[0]){
+    event.preventDefault();input.value=matches[0]+' ';return;
+   }
+  }
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+  event.preventDefault();event.stopPropagation();
+  if(index===history.length)draft=input.value;
+  index=Math.max(0,Math.min(history.length,index+(event.key==='ArrowUp'?-1:1)));
+  input.value=history[index]??draft;input.setSelectionRange(input.value.length,input.value.length);
+ };
+ session.onclick=e=>{if(e.target!==input&&!window.getSelection()?.toString())input.focus()};
 }
 function contact(){content.innerHTML=`<p class="eyebrow">Keep in touch</p><h2>Let’s compare notes.</h2><p class="lede">Interested in intelligent systems, mathematics, building software, or a painting worth looking at?</p><div class="links"><a class="primary" href="https://github.com/nikolas-AI" target="_blank" rel="noopener">Find me on GitHub</a><a class="primary" href="https://www.linkedin.com/in/prashant-subedi" target="_blank" rel="noopener">Connect on LinkedIn</a></div><button data-open="resume">View résumé information</button>`}
 function resume(){content.innerHTML=`<h2>Zek</h2><p class="lede">Computer Science undergraduate · Applied Mathematics minor</p><h3>Education</h3><p>Texas State University<br>Expected graduation: 2028</p><h3>Interests</h3><p>Artificial intelligence, machine learning, mathematics, and building software.</p><h3>Selected work</h3><p>${projects.slice(0,3).map(p=>escape(p.name)).join(' · ')}</p><p><a href="https://github.com/nikolas-AI">github.com/nikolas-AI</a></p><p class="muted">This is an education and project summary. A full résumé has not been supplied yet.</p><button id="download-summary" class="primary">Download profile summary</button>`;document.querySelector('#download-summary').onclick=()=>{const text='ZEK\n\nEDUCATION\nTexas State University\nComputer Science undergraduate\nMinor in Applied Mathematics\nExpected graduation: 2028\n\nINTERESTS\nArtificial intelligence, machine learning, mathematics, software, paintings, flowers.\n\nPROJECTS\n'+projects.map(p=>p.name+'\n'+p.url).join('\n\n')+'\n\nGitHub: https://github.com/nikolas-AI\n\nProfile summary; not a full resume.';const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='Zek-profile-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}

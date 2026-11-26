@@ -92,3 +92,46 @@ body.camera-moving :is(header,.intro,#hotspots,.view-controls,.garden-note,foote
  .windows .explorer:has(.sketch-stage) .sketch-tools{padding-block:2px}
  .windows .sketch-stage{margin:4px}
 }
+
+.windows .glyph.terminal-icon{display:inline-grid;place-items:center;background:#22262d;color:#f5f5f5;border:1px solid #8995a1;border-radius:4px;box-sizing:border-box}
+.windows .glyph.terminal-icon::before{content:">_";font:600 .78em/1 Consolas,monospace}
+.windows .shortcuts{grid-template-rows:repeat(4,max-content)}
+@media(max-height:500px){.windows .shortcuts{grid-template-rows:repeat(2,max-content)}}
+.windows .explorer:has(.terminal-session):not([hidden]){display:flex;flex-direction:column;overflow:hidden;background:#101317}
+.windows .explorer:has(.terminal-session) .path[hidden]{display:none}
+.windows .explorer:has(.terminal-session) .caption{background:#262a31;color:#eee;flex:none}
+.windows .explorer:has(.terminal-session) .caption button{color:inherit}
+.windows #project-window:has(.terminal-session){flex:1;min-height:0;padding:0;display:flex}
+.terminal-session{flex:1;min-width:0;overflow:auto;padding:clamp(10px,1.6cqi,18px);font:400 clamp(13px,1.32cqi,15px)/1.55 Consolas,"Courier New",monospace;color:#e2e6e9;background:#101317}
+.terminal-log>div{white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal-title{font-weight:bold}
+.terminal-hint{color:#acb6bf}
+.terminal-echo,.terminal-line span{color:#9ad7b5}
+.terminal-echo,.terminal-line{margin-top:.55em}
+.windows #project-window .terminal-line label{display:flex;align-items:baseline;gap:.65ch;font:inherit}
+.windows #project-window .terminal-input{flex:1;min-width:0;width:1ch;min-height:0;border:0;padding:0;margin:0;background:transparent;color:inherit;font:inherit;border-radius:0;caret-color:#b9f3ce}
+.terminal-input:focus-visible{outline:0}
+.terminal-line:focus-within{box-shadow:inset 2px 0 #85b598;padding-left:6px}
+
+.terminal-flower,.terminal-art{display:block;max-width:100%;height:auto;margin:.65em 0 .35em;border-radius:3px}
+.terminal-art{width:auto;max-height:min(28vh,210px)}
+@media(prefers-reduced-motion:no-preference){
+ .terminal-flower{animation:terminal-bloom 1.15s ease-out both}
+ @keyframes terminal-bloom{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+}
+
+.windows .shortcuts{inset:0 0 54px;display:flex;flex-flow:column wrap;align-content:flex-start;align-items:flex-start;width:auto;overflow:auto;scrollbar-width:thin}
+.windows .shortcuts button{flex:none;width:74px}
+.windows .desktop-file span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.windows .explorer:has(.note-paper):not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+.windows .explorer:has(.note-paper) .path[hidden]{display:none}
+.windows #project-window:has(.note-paper){display:flex;flex:1;min-height:0;flex-direction:column;padding:0}
+.editor-bar{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:4px 8px;background:#f5f7fa;border-bottom:1px solid #bec7d1;color:#26333f}
+.windows #project-window .editor-bar :is(input,button){font:400 clamp(12px,1.15cqi,14px)/1.25 "Segoe UI",sans-serif;min-height:28px;margin:0;border-radius:3px}
+.windows #project-window .editor-bar input{flex:1 1 90px;width:90px;min-width:55px;padding:3px 6px;border:1px solid #b7c1cb}
+.windows #project-window .editor-bar button{padding:3px 7px;color:inherit}
+.windows .editor-footer{position:static;display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;min-height:21px;margin:0;padding:2px 9px;border-top:1px solid #ccd3da;background:#f5f7fa;color:#44515d;font:400 12px/1.25 "Segoe UI",sans-serif}
+.note-counts{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.windows[data-theme=dark] .editor-footer{background:#252a31;color:#d3dce6;border-color:#404851}
+.windows .note-paper{display:block;width:100%;box-sizing:border-box;flex:1;min-height:0;resize:none;border:0;padding:clamp(10px,2cqi,24px);font:400 clamp(14px,1.45cqi,17px)/1.6 Consolas,monospace;color:#20252b;background:#fff}
+.windows[data-theme=dark] :is(.editor-bar,.note-paper){background:#252a31;color:#eff3f7}
