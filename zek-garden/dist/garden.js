@@ -140,17 +140,45 @@ laptop.userData.page='projects';
 // Batch static botanical geometry into GPU instances; preserve a few live stems for the breeze.
 scene.updateMatrixWorld(true);const batches=new Map();scene.traverse(o=>{if(!o.isMesh)return;let p=o.parent,wind=false;while(p){if(p.userData.page)return;if(p.userData.wind)wind=true;p=p.parent}o.userData.wind=wind;const key=o.geometry.uuid+o.material.uuid+wind;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o)});for(const list of batches.values()){if(list.length<4)continue;const instances=new THREE.InstancedMesh(list[0].geometry,list[0].userData.wind?windMaterial(list[0].material):list[0].material,list.length);instances.castShadow=true;instances.receiveShadow=true;list.forEach((m,i)=>{instances.setMatrixAt(i,m.matrixWorld);m.removeFromParent()});scene.add(instances)}renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 const points=[['about','Read my journal',new THREE.Vector3(-1.05,1.6,.32),-55,25],['projects','Open laptop',new THREE.Vector3(-.15,2.18,-.23),0,-28],['art','Open art book',new THREE.Vector3(1.05,1.6,.35),65,25],['research','Research papers',new THREE.Vector3(.99,1.65,-.52),70,-27]];
-laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page)labels.querySelector(`[data-open="${page}"]`).click()});renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=objectPage(e)?'pointer':'default'});
+laptop.userData.page='projects';const clickable=scene.children.filter(item=>item.userData.page);const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function objectPage(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);for(const hit of raycaster.intersectObjects(clickable,true)){let p=hit.object;while(p){if(p.userData.page)return p.userData.page;p=p.parent}if(hit.object.geometry.type!=='PlaneGeometry')break}return null}renderer.domElement.addEventListener('click',e=>{if(dragged)return;const page=objectPage(e);if(page)labels.querySelector(`[data-open="${page}"]`).click()});let overLaptop=false;
+renderer.domElement.addEventListener('pointermove',event=>{
+ const page=objectPage(event);
+ overLaptop=page==='projects'&&event.pointerType!=='touch'&&!event.buttons;
+ renderer.domElement.style.cursor=page?'pointer':'default';
+});
+renderer.domElement.addEventListener('pointerleave',()=>{overLaptop=false});
+const entry=document.querySelector('#laptop-entry');
+let desktopControlHover=false;
+for(const eventName of ['pointerover','pointerout']){
+ document.addEventListener(eventName,event=>{
+  if(event.target.closest('#laptop-entry,#hotspots [data-open="projects"]')){
+   desktopControlHover=eventName==='pointerover'&&event.pointerType!=='touch';
+  }
+ });
+}
 for(const [id,text,pos,ox,oy] of points){const el=document.createElement('button');el.className='hotspot';el.textContent=text;el.dataset.open=id;labels.append(el);points.find(p=>p[0]===id).push(el)}
 function resize(){let w=mount.clientWidth,h=mount.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 function position(){labels.hidden=zoom>.76;const mobile=innerWidth<760;const radius=(mobile?18.5:12.7)*zoom;camera.position.set(Math.sin(angle)*radius, (mobile?12.5:8.3)*zoom*elevation,Math.cos(angle)*radius);target.set(mobile?0:-.65,mobile?1.35:1.1,0);camera.lookAt(target);camera.updateMatrixWorld();for(const [id,text,pos,ox,oy,el] of points){const v=pos.clone().project(camera);el.style.left=((v.x*.5+.5)*mount.clientWidth+ox*(mobile?.55:1))+'px';el.style.top=((-v.y*.5+.5)*mount.clientHeight+oy)+'px'}}
-document.querySelector('#rotate').onclick=()=>{angle+=.38;position();renderer.render(scene,camera)};document.querySelector('#reset').onclick=()=>{angle=.13;zoom=1;elevation=1;position();renderer.render(scene,camera)};
+document.querySelector('#reset').onclick=()=>{angle=.13;zoom=1;elevation=1;updateFooter();position();renderer.render(scene,camera)};
 const surface=renderer.domElement;
+surface.tabIndex=0;
+surface.setAttribute('aria-label','Garden view. Use left and right arrow keys to rotate.');
+surface.addEventListener('keydown',event=>{
+ if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+ event.preventDefault();angle+=event.key==='ArrowLeft'?-.15:.15;
+});
 surface.style.touchAction='none';
 const pointers=new Map();
 let dragged=false, travel=0;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-function magnify(factor){zoom=clamp(zoom*factor,.4,1.65)}
+const garden=mount.closest('.garden');
+const lowerCopy=garden.querySelectorAll('footer,.garden-note,.camera-hint');
+function updateFooter(){
+ const t=clamp((zoom-.64)/.36,0,1);
+ garden.style.setProperty('--footer-opacity',String(t*t*(3-2*t)));
+ for(const element of lowerCopy)element.inert=t===0;
+}
+function magnify(factor){zoom=clamp(zoom*factor,.4,1.65);updateFooter()}
 document.querySelector('#closer').onclick=()=>magnify(.84);
 document.querySelector('#farther').onclick=()=>magnify(1/.84);
 surface.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(clamp(e.deltaY,-120,120)*.0015))},{passive:false});
@@ -166,7 +194,7 @@ surface.onpointermove=e=>{
  else if(dragged){angle-=dx*.006;elevation=clamp(elevation+dy*.003,.45,1.8)}
 };
 surface.onlostpointercapture=e=>pointers.delete(e.pointerId);
-const motion=document.querySelector('#motion');function motionLabel(){motion.textContent=paused?'Resume breeze':'Pause breeze';motion.setAttribute('aria-pressed',String(paused))}motionLabel();motion.onclick=()=>{paused=!paused;motionLabel()};matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{paused=e.matches;motionLabel()});
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{paused=event.matches});
 let flight=null, savedView=null;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function moveCamera(destination,lookAt,onFinish){
@@ -212,6 +240,11 @@ function animate(time){
  if(!flight&&delta<32)return;
  last=time;
  if(!paused)windTime.value+=Math.min(delta,80)/1000;
+ const focused=document.activeElement;
+ const highlight=!savedView&&(overLaptop||desktopControlHover||focused===entry||focused?.matches('#hotspots [data-open="projects"]:focus-visible'));
+ const brightness=highlight?1:.78;
+ const blend=reduce.matches?1:1-Math.exp(-delta/100);
+ screen.material.color.setScalar(screen.material.color.r+(brightness-screen.material.color.r)*blend);
  if(flight)advanceFlight(time);else if(!savedView)position();
  renderer.render(scene,camera);
 }

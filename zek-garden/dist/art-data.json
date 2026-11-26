@@ -1,6 +1,147 @@
 [
- {"title":"The Great Wave off Kanagawa","artist":"Katsushika Hokusai","date":"1830–1833","image":"images/hokusai.jpg","source":"https://www.artic.edu/artworks/24645","note":"The repeated curves give the wave its force. Mount Fuji is almost still beneath it: a small, precise shape inside a scene full of movement."},
- {"title":"The Bedroom","artist":"Vincent van Gogh","date":"1889","image":"images/van-gogh.jpg","source":"https://www.artic.edu/artworks/28560/the-bedroom","note":"An ordinary room becomes expressive through color and perspective. The furniture feels familiar, while the tilted space gives the painting an unmistakably personal rhythm."},
- {"title":"Water Lilies","artist":"Claude Monet","date":"1906","image":"images/monet.jpg","source":"https://www.artic.edu/artworks/16568/water-lilies","note":"The garden is both a place and a pattern of light. The reflections make it difficult to separate the water’s surface from the world above it."},
- {"title":"Nocturne: Blue and Gold—Southampton Water","artist":"James McNeill Whistler","date":"1872","image":"images/whistler.jpg","source":"https://www.artic.edu/artworks/56905","note":"A few distant lights interrupt a field of blue. The restrained detail leaves room to notice the balance between water, sky, and the silhouettes at the horizon."}
+  {
+    "title": "The Great Wave off Kanagawa",
+    "artist": "Katsushika Hokusai",
+    "date": "1830–1833",
+    "image": "images/hokusai.jpg",
+    "source": "https://www.artic.edu/artworks/24645",
+    "note": "The repeated curves give the wave its force. Mount Fuji is almost still beneath it: a small, precise shape inside a scene full of movement.",
+    "personalNote": "I noticed the boats late. The rowers are bent so low that at first I took their backs for part of the water."
+  },
+  {
+    "title": "The Bedroom",
+    "artist": "Vincent van Gogh",
+    "date": "1889",
+    "image": "images/van-gogh.jpg",
+    "source": "https://www.artic.edu/artworks/28560/the-bedroom",
+    "note": "An ordinary room becomes expressive through color and perspective. The furniture feels familiar, while the tilted space gives the painting an unmistakably personal rhythm."
+  },
+  {
+    "title": "Water Lilies",
+    "artist": "Claude Monet",
+    "date": "1906",
+    "image": "images/monet.jpg",
+    "source": "https://www.artic.edu/artworks/16568/water-lilies",
+    "note": "The garden is both a place and a pattern of light. The reflections make it difficult to separate the water’s surface from the world above it."
+  },
+  {
+    "title": "Nocturne: Blue and Gold—Southampton Water",
+    "artist": "James McNeill Whistler",
+    "date": "1872",
+    "image": "images/whistler.jpg",
+    "source": "https://www.artic.edu/artworks/56905",
+    "note": "A few distant lights interrupt a field of blue. The restrained detail leaves room to notice the balance between water, sky, and the silhouettes at the horizon."
+  },
+  {
+    "title": "Mona Lisa",
+    "artist": "Leonardo da Vinci",
+    "date": "c. 1503-1519",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/960px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg"
+  },
+  {
+    "title": "Girl with a Pearl Earring",
+    "artist": "Johannes Vermeer",
+    "date": "c. 1665",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg"
+  },
+  {
+    "title": "The Starry Night",
+    "artist": "Vincent van Gogh",
+    "date": "1889",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/960px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg"
+  },
+  {
+    "title": "The Kiss",
+    "artist": "Gustav Klimt",
+    "date": "1907-1908",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/960px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg"
+  },
+  {
+    "title": "The Birth of Venus",
+    "artist": "Sandro Botticelli",
+    "date": "c. 1485",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg/960px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg"
+  },
+  {
+    "title": "The Swing",
+    "artist": "Jean-Honoré Fragonard",
+    "date": "c. 1767",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg/960px-Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Fragonard%2C_The_Swing%2C_Wallace_Collection.jpg"
+  },
+  {
+    "title": "Wanderer above the Sea of Fog",
+    "artist": "Caspar David Friedrich",
+    "date": "c. 1818",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg/960px-Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg"
+  },
+  {
+    "title": "The Fighting Temeraire",
+    "artist": "J. M. W. Turner",
+    "date": "1839",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg/960px-The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg"
+  },
+  {
+    "title": "The Milkmaid",
+    "artist": "Johannes Vermeer",
+    "date": "c. 1660",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg/960px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg"
+  },
+  {
+    "title": "The Child's Bath",
+    "artist": "Mary Cassatt",
+    "date": "1893",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg/960px-Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg"
+  },
+  {
+    "title": "The Arnolfini Portrait",
+    "artist": "Jan van Eyck",
+    "date": "1434",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Van_Eyck_-_Arnolfini_Portrait.jpg/960px-Van_Eyck_-_Arnolfini_Portrait.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Van_Eyck_-_Arnolfini_Portrait.jpg"
+  },
+  {
+    "title": "American Gothic",
+    "artist": "Grant Wood",
+    "date": "1930",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Grant_Wood_-_American_Gothic.jpeg/960px-Grant_Wood_-_American_Gothic.jpeg",
+    "source": "https://commons.wikimedia.org/wiki/File:Grant_Wood_-_American_Gothic.jpeg"
+  },
+  {
+    "title": "The Hay Wain",
+    "artist": "John Constable",
+    "date": "1821",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/John-constable-the-hay-wain.jpg/960px-John-constable-the-hay-wain.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:John-constable-the-hay-wain.jpg"
+  },
+  {
+    "title": "Impression, Sunrise",
+    "artist": "Claude Monet",
+    "date": "1872",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg/960px-Claude_Monet%2C_Impression%2C_soleil_levant.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Claude_Monet%2C_Impression%2C_soleil_levant.jpg"
+  },
+  {
+    "title": "The Lady of Shalott",
+    "artist": "John William Waterhouse",
+    "date": "1888",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/John_William_Waterhouse%2C_1888_-_The_Lady_of_Shalott%2C_1888_version.jpg/960px-John_William_Waterhouse%2C_1888_-_The_Lady_of_Shalott%2C_1888_version.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse%2C_1888_-_The_Lady_of_Shalott%2C_1888_version.jpg"
+  },
+  {
+    "title": "The Scream",
+    "artist": "Edvard Munch",
+    "date": "1893",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Edvard_Munch_-_The_Scream.jpg/960px-Edvard_Munch_-_The_Scream.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Scream.jpg"
+  }
 ]

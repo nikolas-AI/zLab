@@ -45,7 +45,6 @@ function reader(pages,kind){
   const departing=content.querySelector('.leaf')?.cloneNode(true);
   content.innerHTML='<article class="reader '+kind+'"><div class="leaf">'+pages[index]+'</div><div class="book-nav"><button id="prior">Previous</button><output aria-live="polite">Page '+(index+1)+' of '+pages.length+'</output><button id="later">Next</button></div></article>';
   const leaf=content.querySelector('.leaf');
-  if(kind==='art-book')enableArtInspection(leaf);
   if(direction && departing && !matchMedia('(prefers-reduced-motion: reduce)').matches){
    if(kind==='papers'){
     departing.className='leaf sliding-paper';departing.inert=true;departing.setAttribute('aria-hidden','true');
@@ -65,46 +64,58 @@ dialog.addEventListener('keydown',e=>{if(content.querySelector('.reader')&&['Arr
 function about(){
  const entries=[
   ['My journal','I’m Zek. I study computer science at Texas State University.'],
-  ['Mathematics','My minor is applied mathematics. I’m interested in the math behind intelligent systems.','resume','Education and profile'],
-  ['What I study','How does changing the size of a gradient step affect what a neural network learns? That question led me to one of my experiments.','research','Read the experiments'],
-  ['Outside the code','I love flowers and paintings. My art book collects works by artists I return to.','art','Browse the art book']
+  ['Mathematics','My minor is applied mathematics. I’m interested in the math behind intelligent systems.'],
+  ['What I study','How does changing the size of a gradient step affect what a neural network learns? That question led me to one of my experiments.'],
+  ['Outside the code','I love flowers and paintings. My art book collects works by artists I return to.']
  ];
- let spread=0,animation=null,touch=null;
- content.innerHTML='<article class="reader notebook"><div class="journal-spread"></div><div class="book-nav"><button id="prior">Previous</button><output aria-live="polite"></output><button id="later">Next</button></div></article>';
- const book=content.querySelector('.journal-spread'),prev=content.querySelector('#prior'),next=content.querySelector('#later'),status=content.querySelector('output');
  function page(i){
-  const [title,text,route,label]=entries[i];
+  const [title,text]=entries[i];
   const sheet=document.createElement('section');
   sheet.className='ruled-page';
-  sheet.innerHTML='<h2>'+title+'</h2><p>'+text+'</p>'+(route?'<button data-open="'+route+'">'+label+'</button>':'')+'<small>'+String(i+1)+'</small>';
+  sheet.innerHTML='<h2>'+title+'</h2><p>'+text+'</p>'+'<small>'+String(i+1)+'</small>';
   return sheet;
  }
- function paint(){
-  book.replaceChildren(page(spread*2),page(spread*2+1));
+ spreadReader(entries.length/2,page,'notebook');
+}
+function spreadReader(count,page,kind){
+ let spread=0,animation=null,touch=null;
+ content.innerHTML='<article class="reader '+kind+'" ><div class="journal-spread"></div><div class="book-nav"><button id="prior">Previous</button><output aria-live="polite"></output><button id="later">Next</button></div></article>';
+ const book=content.querySelector('.journal-spread'),prev=content.querySelector('#prior'),next=content.querySelector('#later'),status=content.querySelector('output');
+ function paint(sheets=[page(spread*2),page(spread*2+1)]){
+  book.replaceChildren(...sheets);
   status.textContent='Pages '+(spread*2+1)+'–'+(spread*2+2);
-  prev.disabled=spread===0;next.disabled=spread===entries.length/2-1;
+  prev.disabled=spread===0;next.disabled=spread===count-1;
  }
- function turn(direction){
-  if(animation)return;
-  const old=spread;
-  spread+=direction;
-  paint();
-  (direction>0?prev:next).focus();
+ let preparing=false;
+ async function turn(direction){
+  if(animation||preparing)return;
+  const destination=spread+direction;
+  if(destination<0||destination>=count)return;
+  preparing=true;
+  const sheets=[page(destination*2),page(destination*2+1)];
+  const images=sheets.flatMap(sheet=>Array.from(sheet.querySelectorAll('img')));
+  await Promise.all(images.map(img=>img.decode().catch(()=>{})));
+  preparing=false;
+  if(!book.isConnected)return;
+  const previous=[...book.children];
+  spread=destination;paint(sheets);
+  const focusTarget=direction>0?(next.disabled?prev:next):(prev.disabled?next:prev);
+  focusTarget.focus({preventScroll:true});
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const forward=direction>0;
   const leaf=document.createElement('div');
   leaf.className='journal-turn '+(forward?'forward':'backward');leaf.inert=true;leaf.setAttribute('aria-hidden','true');
-  const front=page(old*2+(forward?1:0)),back=page(spread*2+(forward?0:1));
+  const front=previous[forward?1:0],back=sheets[forward?0:1].cloneNode(true);
   back.classList.add('reverse-side');
   // The stationary page remains visible until the turning leaf covers it.
-  const under=page(old*2+(forward?0:1));
+  const under=previous[forward?0:1];
   under.classList.add('under-page',forward?'left':'right');under.inert=true;under.setAttribute('aria-hidden','true');
   book.append(under,leaf);leaf.append(front,back);
   animation=leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(forward?-180:180)+'deg)'}],{duration:1050,easing:'cubic-bezier(.42,0,.28,1)',fill:'forwards'});
   animation.onfinish=()=>{leaf.remove();under.remove();animation=null};
  }
  prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
- book.ontouchstart=e=>touch=[e.touches[0].clientX,e.touches[0].clientY];
+ book.ontouchstart=e=>touch=e.target.closest('.inspect-art')?null:[e.touches[0].clientX,e.touches[0].clientY];
  book.ontouchend=e=>{
   if(!touch)return;
   const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;
@@ -340,8 +351,22 @@ function enableArtInspection(leaf){
   const [dx,dy]=steps[event.key];aim(Math.max(0,Math.min(100,x+dx)),Math.max(0,Math.min(100,y+dy)));
  };
 }
-function artBook(){reader(art.length?art.map(a=>'<div class="art-layout"><div class="plate"><button class="inspect-art" aria-label="Magnify painting" aria-pressed="false"><img src="'+escape(a.image)+'" alt="'+escape(a.title)+' by '+escape(a.artist)+'"></button></div><div class="plate-note"><small>Art collection</small><h2>'+escape(a.title)+'</h2><p>'+escape(a.artist)+' &middot; '+escape(a.date)+'</p><p>'+escape(a.note)+'</p><small>Editorial viewing note</small><p><a href="'+escape(a.source)+'">Museum record</a></p></div></div>'):['<h2>Art collection unavailable</h2>'],'art-book')}
+function artBook(){
+ if(!art.length){content.innerHTML='<h2>Art collection unavailable</h2>';return}
+ function page(i){
+  const side=document.createElement('section');
+  side.className='art-sheet artwork-page';
+  const work=art[i];
+  if(!work)return side;
+  const title=escape(work.title),artist=escape(work.artist);
+  const date=escape(work.date).replace(/(\d{4})-(\d{4})/g,'$1&ndash;$2');
+  side.innerHTML='<h2>'+title+'</h2><figure><button class="inspect-art" aria-label="Magnify '+title+'" aria-pressed="false"><img src="'+escape(work.image)+'" alt="'+title+' by '+artist+'"></button><figcaption><a href="'+escape(work.source)+'" target="_blank" rel="noopener">'+artist+' &middot; '+date+'</a></figcaption></figure>';
+  enableArtInspection(side);
+  return side;
+ }
+ spreadReader(Math.ceil(art.length/2),page,'art-book');
+}
 let drawingUrl='';function drawing(host=content){host.innerHTML=`<h2>Sketchbook</h2><p class="lede">Draw with your mouse, finger, or pen. Your work stays in this browser until you save it.</p><div class="drawing-tools"><label>Ink <input id="ink" type="color" value="#356447"></label><label>Brush <input id="size" type="range" min="1" max="28" value="5"></label><button id="undo">Undo stroke</button><button id="clear">Clear drawing</button><button class="primary" id="save">Save PNG</button></div><canvas id="drawing" width="1400" height="650" tabindex="0" aria-label="Drawing canvas. Use arrow keys to move the pen; hold Shift with arrows to draw. Home centers the pen."></canvas><p class="muted">Keyboard: focus the canvas, use arrows to move, and Shift + arrows to draw. Home returns the pen to the center.</p>`;const c=document.querySelector('#drawing'),ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);if(drawingUrl){let im=new Image();im.onload=()=>ctx.drawImage(im,0,0);im.src=drawingUrl}let down=false,x=700,y=325,history=[];function remember(){history.push(ctx.getImageData(0,0,c.width,c.height));if(history.length>15)history.shift()}function persist(){drawingUrl=c.toDataURL()}function line(nx,ny){ctx.strokeStyle=document.querySelector('#ink').value;ctx.lineWidth=+document.querySelector('#size').value*2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();x=nx;y=ny}function pos(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}c.onpointerdown=e=>{remember();down=true;c.setPointerCapture(e.pointerId);[x,y]=pos(e);line(x+.1,y+.1)};c.onpointermove=e=>{if(down)line(...pos(e))};c.onpointerup=c.onpointercancel=()=>{down=false;persist()};c.onkeydown=e=>{if(e.key==='Home'){e.preventDefault();x=700;y=325;return}const d={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(!d)return;e.preventDefault();const nx=Math.max(0,Math.min(c.width,x+d[0])),ny=Math.max(0,Math.min(c.height,y+d[1]));if(e.shiftKey){if(!e.repeat)remember();line(nx,ny);persist()}else{x=nx;y=ny}};document.querySelector('#undo').onclick=()=>{const p=history.pop();if(p){ctx.putImageData(p,0,0);persist()}};document.querySelector('#clear').onclick=()=>{remember();ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);persist()};document.querySelector('#save').onclick=()=>{const a=document.createElement('a');a.download='a-drawing-from-zeks-garden.png';a.href=c.toDataURL('image/png');a.click();toast('Drawing saved as a PNG.')}}
 function contact(){content.innerHTML=`<p class="eyebrow">Keep in touch</p><h2>Let’s compare notes.</h2><p class="lede">Interested in intelligent systems, mathematics, building software, or a painting worth looking at?</p><div class="links"><a class="primary" href="https://github.com/nikolas-AI" target="_blank" rel="noopener">Find me on GitHub</a><a class="primary" href="https://www.linkedin.com/in/prashant-subedi" target="_blank" rel="noopener">Connect on LinkedIn</a></div><button data-open="resume">View résumé information</button>`}
 function resume(){content.innerHTML=`<h2>Zek</h2><p class="lede">Computer Science undergraduate · Applied Mathematics minor</p><h3>Education</h3><p>Texas State University<br>Expected graduation: 2028</p><h3>Interests</h3><p>Artificial intelligence, machine learning, mathematics, and building software.</p><h3>Selected work</h3><p>${projects.slice(0,3).map(p=>escape(p.name)).join(' · ')}</p><p><a href="https://github.com/nikolas-AI">github.com/nikolas-AI</a></p><p class="muted">This is an education and project summary. A full résumé has not been supplied yet.</p><button id="download-summary" class="primary">Download profile summary</button>`;document.querySelector('#download-summary').onclick=()=>{const text='ZEK\n\nEDUCATION\nTexas State University\nComputer Science undergraduate\nMinor in Applied Mathematics\nExpected graduation: 2028\n\nINTERESTS\nArtificial intelligence, machine learning, mathematics, software, paintings, flowers.\n\nPROJECTS\n'+projects.map(p=>p.name+'\n'+p.url).join('\n\n')+'\n\nGitHub: https://github.com/nikolas-AI\n\nProfile summary; not a full resume.';const url=URL.createObjectURL(new Blob([text],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='Zek-profile-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
-function guide(){content.innerHTML=`<h2>Everything has a place.</h2><p>The laptop holds my projects. The journal is about me. The art book is a collection of other artists’ paintings. The papers hold research and experiments. Open Sketchbook on the laptop to draw.</p><div class="links"><button data-open="projects">Open laptop</button><button data-open="about">Read journal</button><button data-open="art">Open art book</button><button data-open="research">Read research</button></div><h3>Getting around</h3><p>Use Tab to move between objects and controls, Enter to open them, and Escape to return to the garden. Project collections also support left and right arrow keys.</p><p>Rotate view changes the garden’s angle. Pause breeze stops the flowers; your device’s reduced-motion preference is respected automatically.</p><p class="muted">The laptop is a Windows-inspired portfolio interface, not an operating system. No accounts or sign-in are needed. Drawings stay on your device.</p>`}
+function guide(){content.innerHTML=`<h2>Everything has a place.</h2><p>The laptop holds my projects. The journal is about me. The art book is a collection of other artists’ paintings. The papers hold research and experiments. Open Sketchbook on the laptop to draw.</p><div class="links"><button data-open="projects">Open laptop</button><button data-open="about">Read journal</button><button data-open="art">Open art book</button><button data-open="research">Read research</button></div><h3>Getting around</h3><p>Use Tab to move between objects and controls, Enter to open them, and Escape to return to the garden. Project collections also support left and right arrow keys.</p><p>Drag to rotate the garden. The breeze follows your device’s reduced-motion preference.</p><p class="muted">The laptop is a Windows-inspired portfolio interface, not an operating system. No accounts or sign-in are needed. Drawings stay on your device.</p>`}
