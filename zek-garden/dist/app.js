@@ -245,17 +245,46 @@ function desktop(){
  const editors=new Map();
  const filePrefix='zek.desktop.file.';
  const shortcuts=shell.querySelector('.shortcuts');
+ function confirmFileDeletion(key){
+  if(!key.startsWith(filePrefix))return;
+  let file;
+  try{file=JSON.parse(localStorage.getItem(key))}catch{toast('Could not read the saved file.');return}
+  if(!file||!['notepad','drawing'].includes(file.app)){refreshFiles();return}
+  const prompt=document.createElement('dialog');
+  prompt.className='delete-file-prompt';prompt.setAttribute('aria-labelledby','delete-file-title');
+  prompt.innerHTML='<form method="dialog"><h3 id="delete-file-title">Delete this file?</h3><p></p><div><button value="cancel" autofocus>Cancel</button><button value="delete">Delete file</button></div></form>';
+  prompt.querySelector('p').textContent='“'+file.name+'” will be removed from this desktop.';
+  shell.append(prompt);
+  prompt.onclose=()=>prompt.remove();
+  prompt.querySelector('form').onsubmit=event=>{
+   event.preventDefault();
+   prompt.close();prompt.remove();
+   if(event.submitter?.value!=='delete')return;
+   try{localStorage.removeItem(key)}catch{toast('Could not delete the file.');return}
+   sessions.delete(key);
+   if(editors.get(file.app)===key)editors.delete(file.app);
+   if(sessionKey===key)shell.querySelector('#dismiss').click();
+   refreshFiles();
+   if(explorer.hidden)shortcuts.querySelector('[data-'+(file.app==='drawing'?'paint':'note')+']').focus();
+  };
+  prompt.showModal();
+ }
  function refreshFiles(){
   shortcuts.querySelectorAll('.desktop-file').forEach(b=>b.remove());
   try{
    for(const key of Object.keys(localStorage).filter(key=>key.startsWith(filePrefix)).sort()){
     const file=JSON.parse(localStorage.getItem(key));
+    if(!file||!['notepad','drawing'].includes(file.app))continue;
     const b=document.createElement('button');
     b.className='desktop-file';b.title=file.name;
-    const icon=document.createElement('i');icon.className='glyph '+(file.app==='drawing'?'paint':'paper');icon.setAttribute('aria-hidden','true');
+    const icon=document.createElement('i');icon.className='saved-document-icon';icon.setAttribute('aria-hidden','true');
+    icon.innerHTML=file.app==='drawing'
+     ? '<svg viewBox="0 0 26 30" focusable="false"><path d="m7 28 5-12m7 12-5-12M13 2v5" fill="none" stroke="#724d34" stroke-width="2.5" stroke-linecap="round"/><rect x="2" y="5" width="22" height="18" rx="1" fill="#fff4db" stroke="#ad8960"/><path d="M14 21q-2-4-1-9m0 7q4-6 7-5-1 5-7 5" fill="#497b58" stroke="#497b58"/><g fill="#bf5668"><circle cx="12" cy="9" r="2.4"/><circle cx="15" cy="11" r="2.4"/><circle cx="14" cy="14" r="2.4"/><circle cx="10.5" cy="14" r="2.4"/><circle cx="9.5" cy="11" r="2.4"/></g><circle cx="12.2" cy="11.8" r="1.8" fill="#ffd66c"/><path d="M2 23h22" stroke="#89613e" stroke-width="2.2" stroke-linecap="round"/></svg>'
+     : '<svg viewBox="0 0 26 30" focusable="false"><path d="M3 1h13l7 7v20H3z" fill="#fbfcff" stroke="#8798aa"/><path d="M16 1v7h7" fill="#d5e1ec" stroke="#8798aa"/><path d="M6 13h11M6 17h11M6 21h7" stroke="#5276a0" stroke-width="1.6"/></svg>';
     const name=document.createElement('span');name.textContent=file.name;
     b.append(icon,name);shortcuts.append(b);
     b.onclick=()=>launch(file.app,key);
+    b.onkeydown=e=>{if(e.key==='Delete'){e.preventDefault();confirmFileDeletion(key)}};
    }
   }catch{/* Editors also work when storage is unavailable. */}
  }
@@ -263,7 +292,9 @@ function desktop(){
  function editorBar(app,key,file){
   const note=app==='notepad',ext=note?'.txt':'.png';
   const bar=document.createElement('div');bar.className='editor-bar';
-  bar.innerHTML='<input aria-label="File name" maxlength="80"><button type="button" data-new>New</button><button type="button" data-store title="Save on the portfolio desktop">Save</button><button type="button" data-download title="Download to your device">Download</button>';
+  bar.innerHTML='<input aria-label="File name" maxlength="80"><button type="button" data-new>New</button><button type="button" data-store title="Save on the portfolio desktop">Save</button><button type="button" data-download title="Download to your device">Download</button><button type="button" data-delete hidden>Delete</button>';
+  const remove=bar.querySelector('[data-delete]');remove.hidden=!file;
+  remove.onclick=()=>confirmFileDeletion(key);
   const title=bar.querySelector('input');
   const footer=document.createElement('div');footer.className='editor-footer';
   const status=document.createElement('span');status.setAttribute('role','status');footer.append(status);
@@ -292,7 +323,7 @@ function desktop(){
    const name=filename();
    try{
     localStorage.setItem(key,JSON.stringify({app,name,data:actions.snapshot()}));
-    title.value=name;refreshFiles();status.textContent='Saved to desktop';
+    title.value=name;remove.hidden=false;refreshFiles();status.textContent='Saved to desktop';
    }catch{status.textContent='Save failed. Use Download.'}
   };
   bar.querySelector('[data-download]').onclick=()=>actions.download(filename());
@@ -573,9 +604,9 @@ function terminal(host){
  const shelfKey='zek.terminal.herbarium.v1';
  function savedSeeds(){
   const seeds=JSON.parse(localStorage.getItem(shelfKey)||'[]');
-  return Array.isArray(seeds)?seeds.filter(s=>typeof s==='string'&&s.length<=64):[];
+  return Array.isArray(seeds)?seeds.filter(s=>typeof s==='string'?s.length<=64:s&&Object.hasOwn(flowers,s.name)&&Number.isInteger(s.variant)):[];
  }
- function grow(word){
+ function legacyFlower(word,target=log){
   if(!word.trim()||word.length>64)return 'Usage: grow <word or phrase, up to 64 characters>';
   const seed=word.trim().normalize('NFC').toLowerCase();
   let state=2166136261;
@@ -617,24 +648,123 @@ function terminal(host){
   }
   const description=stalks+' '+color+' flowers with '+petals+' petals each';
   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',description);
-  log.append(canvas);specimen={seed,canvas};
+  target.append(canvas);if(target===log)specimen={seed,canvas};
   return seed+'  ·  '+description;
+ }
+ const flowers={
+  tulip:'upright cups and long blade-shaped leaves',
+  lavender:'slender spikes of violet buds',
+  sunflower:'golden rays around a broad seed head',
+  poppy:'crinkled scarlet petals and dark stamens',
+  'calla lily':'an ivory trumpet around a golden spadix'
+ };
+ function grow(arg){
+  const name=arg.trim().toLowerCase().replace(/\s+/g,' ');
+  if(!Object.hasOwn(flowers,name))return 'Usage: grow <flower>. Available: '+Object.keys(flowers).join(', ')+'.';
+  return renderFlower({name,variant:crypto.getRandomValues(new Uint32Array(1))[0]});
+ }
+ function renderFlower(record,target=log){
+  const {name,variant}=record;
+  let state=variant;
+  function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+  const canvas=document.createElement('canvas');
+  canvas.width=720;canvas.height=416;canvas.className='terminal-flower';
+  canvas.style.width='360px';
+  const c=canvas.getContext('2d');c.scale(2,2);
+  function shape(path,color){c.fillStyle=color;c.fill(new Path2D(path))}
+  function oval(x,y,w,h,r,color){
+   c.beginPath();c.ellipse(x,y,w,h,r,0,Math.PI*2);c.fillStyle=color;c.fill();
+  }
+  function ring(count,length,width,offset,color){
+   for(let j=0;j<count;j++){
+    c.save();c.rotate(j*Math.PI*2/count+offset);
+    oval(0,-length,length*.3+width,length,0,color);c.restore();
+   }
+  }
+  c.fillStyle='#111d21';c.fillRect(0,0,360,208);
+  const count=name==='lavender'?7:name==='sunflower'?2:3;
+  const hue=random()*18;
+  for(let i=0;i<count;i++){
+   const t=(i+.5)/count,x=24+t*312+(random()-.5)*17;
+   const y=49+random()*35+Math.abs(t-.5)*28,base=135+90*t;
+   c.beginPath();c.moveTo(base,204);c.quadraticCurveTo(base+(x-base)*.23,142,x,y);
+   c.lineWidth=name==='sunflower'?3:1.7;c.strokeStyle='#729783';c.stroke();
+   c.save();c.translate(.25*base+.5*(base+(x-base)*.23)+.25*x,122+y*.25);
+   c.scale(i%2?-1:1,1);
+   if(name==='tulip'||name==='calla lily')shape('M0 0 Q-18 -5 -24 -56 Q-8 -41 0 0','#719a85');
+   else if(name==='lavender')shape('M0 0 Q-13 -12 -16 -35 Q-7 -24 0 0','#87a79b');
+   else shape('M0 0 Q-18 3 -32 -24 Q-8 -28 0 0','#658960');
+   c.restore();
+   c.save();c.translate(x,y);c.rotate((random()-.5)*.42);
+   const scale=.82+random()*.32;c.scale(scale,scale);
+   if(name==='tulip'){
+    shape('M-15 -23 Q-6 -17 0 -29 Q6 -20 16 -23 Q19 1 1 6 Q-15 4 -15 -23', 'hsl('+ (337+hue)+' 63% 65%)');
+    shape('M-15 -23 Q-4 -18 5 -2 Q14 -9 16 -23 Q20 1 1 6 Q-14 4 -15 -23','#de8095');
+    shape('M-13 -18 Q-8 -3 1 4 Q-10 2 -13 -18','#ffd1ce');
+   }else if(name==='lavender'){
+    c.fillStyle='#869f7c';c.fillRect(-.7,-38,1.4,39);
+    for(let k=0;k<7;k++){
+     const w=4.9-k*.46;
+     oval(-w*.7,-k*5,w,2.7,.72,'#a598d8');
+     oval(w*.7,-k*5-2,w,2.6,-.72,'#7969af');
+    }
+    oval(0,-36,2,4,0,'#c4b6eb');
+   }else if(name==='sunflower'){
+    ring(23,12,0,0,'#da942e');ring(19,11,.1,.12,'#ffd263');
+    oval(0,0,12,12,0,'#54392d');
+    for(let k=0;k<78;k++){const r=Math.sqrt(k)*1.23,a=k*2.4;oval(Math.cos(a)*r,Math.sin(a)*r,.72,.72,0,k%3?'#96693d':'#d49d55')}
+   }else if(name==='poppy'){
+    for(let j=0;j<4;j++){
+     c.save();c.rotate(j*Math.PI/2+.15*random());
+     shape('M0 2 Q-17 -2 -17 -15 Q-16 -21 -11 -19 Q-6 -25 -1 -21 Q7 -25 13 -19 Q20 -9 0 2', ['#c44638','#f17957','#e35542','#fb8968'][j]);c.restore();
+    }
+    ring(16,2.8,-.15,0,'#3e3034');oval(0,0,2.8,2.8,0,'#92936c');
+   }else{
+    shape('M1 7 Q-2 -2 -11 -11 Q-25 -26 -7 -24 Q11 -21 17 -38 Q23 -9 8 0 Z','#f7edda');
+    shape('M-12 -20 Q-3 -15 4 -2 Q9 -7 13 -17 Q2 -9 -12 -20','#c6bc9e');
+    oval(3,-14,2.4,9,.22,'#e9b34f');
+    shape('M-9 -18 Q0 -15 7 -5 L2 6 Q0 -3 -9 -18','#fff8e7');
+   }
+   c.restore();
+  }
+  const description=name+' · '+flowers[name];
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',description);
+  target.append(canvas);if(target===log)specimen={seed:name,record,canvas};return description;
  }
  function keep(){
   if(!specimen)return 'Grow a flower first.';
   try{
    const seeds=savedSeeds();
-   if(seeds.includes(specimen.seed))return 'Already in your herbarium.';
-   localStorage.setItem(shelfKey,JSON.stringify([...seeds,specimen.seed]));
+   const entry=specimen.record||specimen.seed;
+   if(seeds.some(s=>typeof entry==='string'?s===entry:s?.name===entry.name&&s.variant===entry.variant))return 'Already in your herbarium.';
+   localStorage.setItem(shelfKey,JSON.stringify([...seeds,entry]));
    return 'Pressed “'+specimen.seed+'” into your herbarium.';
   }catch{return 'Browser storage is unavailable. Use export to keep a PNG.'}
  }
  function herbarium(number){
   try{
    const seeds=savedSeeds();
-   if(!number)return seeds.length?seeds.map((seed,i)=>(i+1)+'  '+seed).join('\n'):'No pressed flowers yet. Try grow dusk, then press.';
+   if(!seeds.length)return 'No pressed flowers yet. Try grow tulip, then press.';
+   const action=number.trim().toLowerCase().replace(/\s+/g,' ');
+   if(action==='clear')return 'Delete all '+seeds.length+' saved flower'+(seeds.length===1?'':'s')+'? Type herbarium clear confirm to delete.';
+   if(action==='clear confirm'){
+    try{localStorage.removeItem(shelfKey)}catch{return 'Could not clear the herbarium.'}
+    return 'Herbarium cleared.';
+   }
+   if(action==='view'){
+    const gallery=document.createElement('div');
+    gallery.className='herbarium-gallery';gallery.setAttribute('role','group');gallery.setAttribute('aria-label','Pressed flowers');
+    seeds.forEach((item,i)=>{
+     const figure=document.createElement('figure'),caption=document.createElement('figcaption');
+     if(typeof item==='string')legacyFlower(item,figure);else renderFlower(item,figure);
+     caption.textContent=(i+1)+' · '+(item.name||item);figure.append(caption);gallery.append(figure);
+    });
+    log.append(gallery);return;
+   }
+   if(!number)return seeds.map((seed,i)=>(i+1)+'  '+(seed.name||seed)).join('\n')+'\nType herbarium view to see all flowers.';
    if(!/^[1-9]\d*$/.test(number)||!seeds[Number(number)-1])return 'Choose a number listed by herbarium.';
-   return grow(seeds[Number(number)-1]);
+   const item=seeds[Number(number)-1];
+   return typeof item==='string'?legacyFlower(item):renderFlower(item);
   }catch{return 'Your herbarium could not be read.'}
  }
  const commands=new Map([
@@ -645,9 +775,10 @@ function terminal(host){
    const p=projects.find(p=>p.name.toLowerCase()===name.toLowerCase());
    return p?[p.name,p.summary,p.url].filter(Boolean).join('\n'):name?'Project not found. Type projects for exact names.':'Usage: project <name>';
   }]],
-  ['grow',['Grow a repeatable flower study. Usage: grow <word>',grow]],
+  ['flowers',['List the species you can grow.',()=>Object.entries(flowers).map(([name,detail])=>name.padEnd(12)+detail).join('\n')]],
+  ['grow',['Grow a fresh specimen. Usage: grow <flower>',grow]],
   ['press',['Keep your latest flower in this browser.',keep]],
-  ['herbarium',['List pressed flowers, or revisit one: herbarium <number>',herbarium]],
+  ['herbarium',['List pressed flowers. Use herbarium view, herbarium <number>, or herbarium clear.',herbarium]],
   ['export',['Download your latest flower as a PNG.',()=>{
    if(!specimen)return 'Grow a flower first.';
    const link=document.createElement('a');link.href=specimen.canvas.toDataURL('image/png');
@@ -665,8 +796,8 @@ function terminal(host){
   ['history',['Show commands from this session.',()=>history.map((line,i)=>(i+1)+'  '+line).join('\n')]],
   ['clear',['Clear the terminal screen.',()=>{log.replaceChildren()}]]
  ]);
- print('Garden Terminal','terminal-title');
- print('Try grow dusk, or type help for all commands.','terminal-hint');
+ print('Z-Terminal','terminal-title');
+ print("Try 'grow tulip', or type 'help' for all commands.'",'terminal-hint');
  form.onsubmit=event=>{
   event.preventDefault();
   const line=input.value.trim();input.value='';

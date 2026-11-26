@@ -1,6 +1,6 @@
 [
   {
-    "name": "AImigos / Zorads",
+    "name": "AImigos",
     "url": "https://github.com/nikolas-AI/Zorads-HckTx",
     "summary": "Group conversations with AI companions, built for HackTX.",
     "language": "TypeScript · Next.js · Supabase",
@@ -24,7 +24,7 @@
     "folder": "Research and AI"
   },
   {
-    "name": "Care in Action / CIMT",
+    "name": "Care in Action",
     "url": "https://github.com/nikolas-AI/CIMT",
     "summary": "Helping community clinics communicate the scale of their work.",
     "language": "JavaScript · HTML · CSS",
