@@ -1,4 +1,5 @@
 import {studentFiles, projectFileDate} from './explorer-library.js';
+import {games} from './games.js';
 const dialog=document.querySelector('#sheet'),content=document.querySelector('#sheet-content'),label=document.querySelector('#sheet-label');let projects=[],art=[],offset=0,artIndex=0,returnFocus=null;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 Promise.all([fetch('project-data.json').then(r=>r.json()),fetch('art-data.json').then(r=>r.json())]).then(([p,a])=>{projects=p;art=a;const route=location.hash.slice(1);if(['projects','art','drawing','research','about','resume','contact'].includes(route))open(route)}).catch(()=>{});
@@ -202,6 +203,7 @@ function desktop(){
   ['drawing','Sketchbook','paint','paint'],
   ['notepad','Notepad','paper','note'],
   ['terminal','Terminal','terminal-icon','terminal'],
+  ['games','Games','games-icon','games'],
   ['settings','Settings','gear','settings']
  ];
  const icons=apps.map(([,name,icon,key])=>'<button data-'+key+'><i aria-hidden="true" class="glyph '+icon+'"></i>'+name+'</button>').join('');
@@ -419,7 +421,7 @@ function desktop(){
    if(app==='projects')renderDirectory();
    else if(saved){pane.replaceChildren(...saved.nodes);pane.onkeydown=saved.keyHandler;explorer.scrollTop=saved.scroll}
    else if(editable){pane.replaceChildren();editorBar(app,key,file)}
-   else if(app==='terminal')terminal(pane);else if(app==='settings')settings(pane);else renderDirectory();
+   else if(app==='terminal')terminal(pane);else if(app==='games')games(pane,art);else if(app==='settings')settings(pane);else renderDirectory();
    if(app==='settings')pane.querySelectorAll('select').forEach(select=>select.value=preferences[select.name]);
   }
   for(const [id,,,key] of apps)

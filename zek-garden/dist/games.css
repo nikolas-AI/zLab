@@ -1,0 +1,104 @@
+/* Taste: forest-pale-lime / Sora + Figtree / photo-led library.
+   Scoped to the embedded Games app; desktop shell and garden retain their own design. */
+.windows .glyph.games-icon{background:url('images/games-controller.svg') center/contain no-repeat;width:30px;height:30px}
+.windows .glyph.games-icon::before{content:none}
+.windows #project-window:has(.arcade){padding:0;flex:1;min-height:0;background:#0f1f10}
+.windows .arcade{
+ --p-bg:#0f1f10;--p-surface:#162a17;--p-ink:#ffffff;--p-muted:#9aa39a;
+ --p-accent:#c6f19d;--p-accent-ink:#0f1f10;--p-action:#c6f19d;--p-action-ink:#0f1f10;
+ --p-inv-bg:#ffffff;--p-inv-surface:#ecedec;--p-inv-ink:#0f1f10;--p-inv-muted:#606c60;
+ --p-inv-accent:#0f1f10;--p-inv-accent-ink:#ffffff;--p-inv-action:#0f1f10;--p-inv-action-ink:#ffffff;
+ --font-display:'Sora',system-ui,sans-serif;--font-text:'Figtree',system-ui,sans-serif;
+ --font-mono:'Martian Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+ --display-weight:400;--display-tracking:-.035em;--display-tracking-xl:-.045em;--ly-scale:.9;
+ color:var(--p-ink);background:var(--p-bg);min-height:100%;font:16px/1.5 var(--font-text);container:arcade / inline-size
+}
+.windows .arcade *{box-sizing:border-box}
+.windows .arcade [hidden]{display:none!important}
+.windows .arcade svg{width:24px;height:24px;flex-shrink:0}
+.windows .arcade button{font:500 14px/1.3 var(--font-text);color:inherit;cursor:pointer;text-shadow:none;transition:background 180ms,transform 180ms,border-color 180ms}
+.windows .arcade button:focus-visible,.windows .arcade :is(select,summary,a):focus-visible{outline:3px solid var(--p-action);outline-offset:3px}
+.windows .arcade button:active{transform:translateY(1px)}
+.windows .arcade :is(p,button,input,select,label,small){font-family:var(--font-text)}
+.arcade-library{padding:0 32px 24px}
+.windows .arcade .arcade-bar{position:static;inset:auto;transform:none;width:auto;display:flex;justify-content:space-between;align-items:center;min-height:64px;padding:12px 0;background:none;border-bottom:1px solid #ffffff20}
+.arcade-brand{display:flex;gap:12px;align-items:center;font:500 18px var(--font-display)}
+.windows .arcade-brand svg{width:36px;height:36px}
+.arcade-tag{font-size:14px;color:#b4beb4}
+.arcade-intro{padding:24px 0}
+.windows #project-window .arcade .arcade-intro h2{font:400 clamp(28px,4cqi,40px)/1.15 var(--font-display);letter-spacing:var(--display-tracking);margin:0 0 8px;color:var(--p-ink)}
+.windows .arcade-intro p{margin:0;color:#c0c9c0;font-size:16px!important}
+.arcade-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.windows .arcade .game-tile{display:flex;flex-direction:column;min-width:0;padding:0;border:1px solid #ffffff24;border-radius:12px;overflow:hidden;background:var(--p-surface);color:var(--p-ink);text-align:left}
+.windows .arcade button.game-tile:hover{background:#1c321d;border-color:#c6f19d99;transform:translateY(-2px)}
+.game-cover{height:clamp(180px,24cqi,260px);overflow:hidden;position:relative;background:#243227}
+.memory-key-art{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 45%;transition:transform 600ms ease}
+.memory-tile:hover .memory-key-art{transform:scale(1.03)}
+.game-tile-info{padding:24px;display:flex;flex-direction:column;flex:1;align-items:stretch}
+.game-genre{font-size:14px;color:#b4c3b4}
+.windows #project-window .arcade .game-tile h3{font:500 clamp(24px,3cqi,32px)/1.2 var(--font-display);letter-spacing:-.035em;color:var(--p-ink);margin:8px 0 12px}
+.windows .arcade .game-tile p{margin:0 0 24px;color:#d9e2d9;font-size:16px!important;line-height:1.5}
+.game-launch,.game-soon{min-height:44px;border-radius:8px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 14px/1.3 var(--font-text);margin-top:auto}
+.game-launch{background:var(--p-action);color:var(--p-action-ink)}
+.game-soon{border:1px solid #ffffff30;color:#bcc7bc}
+.number-cover{display:grid;place-items:center;background:#202723}
+.number-mosaic{display:grid;grid-template-columns:repeat(3,52px);gap:8px}
+.number-mosaic span{height:48px;display:grid;place-items:center;background:#48564a;color:#f2f6ef;border-radius:8px;font:500 22px var(--font-display)}
+.number-mosaic span:nth-child(n+4){background:#657f55}.number-mosaic span:nth-child(n+7){background:#8caa6e;color:#102013}.number-mosaic span:last-child{background:var(--p-action);font-size:18px}
+.windows .arcade .arcade-footer{position:static;inset:auto;transform:none;display:block;background:none;padding:24px 0 0;color:#b4beb4;font-size:13px}
+.match-screen{padding:0 24px 16px;min-height:100%}
+.match-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;border-bottom:1px solid #ffffff20}
+.match-topbar>span{font:500 14px var(--font-text)}
+.match-topbar small{color:#b4beb4;font-size:14px}
+.windows .match-topbar button{display:flex;align-items:center;gap:4px;min-height:44px;border:1px solid transparent;border-radius:8px;background:none;padding:8px 12px;font-size:14px!important}
+.windows .match-topbar button:hover{background:#ffffff10}
+.match-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 0}
+.windows #project-window .arcade .match-heading h2{font:400 clamp(24px,3.4cqi,36px)/1.2 var(--font-display);letter-spacing:-.035em;margin:0;color:var(--p-ink)}
+.match-controls{display:flex;gap:12px;align-items:end}
+.windows .match-controls label{display:grid;gap:4px;font-size:13px!important;color:#c0c9c0}
+.windows .match-controls :is(select,button){border:1px solid #ffffff40;border-radius:8px;background:var(--p-surface);color:var(--p-ink);min-height:44px;padding:10px 12px;font-size:14px!important}
+.windows .match-controls button:hover{background:#2a402b}
+.match-playfield{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:24px;align-items:start}
+.match-table{position:relative;min-width:0}
+.match-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.match-board[data-pairs='12']{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.windows .arcade .match-card{display:block;position:relative;width:100%;min-width:0;min-height:48px;aspect-ratio:1;padding:0;border:0;border-radius:8px;background:none;perspective:800px;box-shadow:0 2px 0 #071509}
+.windows .arcade .match-card:hover{background:none;transform:translateY(-2px)}
+/* Pin both faces to the card's aspect-ratio box. A percentage height on an
+   in-flow wrapper can collapse when the button has no explicit height. */
+.match-card-inner{display:block;position:absolute;inset:0;transform-style:preserve-3d;transition:transform 360ms cubic-bezier(.2,.7,.3,1)}
+.is-flipped .match-card-inner{transform:rotateY(180deg)}
+.match-card-back,.match-card-front{position:absolute;inset:0;backface-visibility:hidden;border-radius:8px;overflow:hidden}
+.match-card-back{display:grid;place-items:center;background:#213a24;border:1px solid #75906e;outline:1px solid #ffffff16;outline-offset:-8px}
+.card-ornament{display:grid;place-items:center;width:44px;height:44px}
+.windows .card-ornament svg{width:40px;height:40px}
+.match-card-front{transform:rotateY(180deg);background:#d5dccb;border:2px solid #d5dccb}
+.match-card-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.art-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:8px;background:#d5dccb;color:#172b19;font:14px/1.3 var(--font-text)}
+.match-seal{display:none}
+.is-matched .match-card-front{border:3px solid var(--p-action)}
+.windows .arcade .is-matched:hover{transform:none}
+.match-hud{display:grid;gap:16px;min-width:0;padding:0;color:var(--p-ink)}
+.round-label{font-size:14px;font-weight:500;padding-bottom:12px;border-bottom:1px solid #ffffff20}
+.match-hud>div:not(.round-label){display:grid;gap:4px}
+.match-hud span{color:#c0c9c0;font-size:13px}
+.match-hud strong{font:400 28px/1.2 var(--font-display);font-variant-numeric:tabular-nums}
+.match-progress progress{width:100%;height:8px;border:0;accent-color:var(--p-action);border-radius:8px;overflow:hidden}
+.match-progress progress::-webkit-progress-bar{background:#ffffff20}.match-progress progress::-webkit-progress-value{background:var(--p-action)}
+.windows .round-instruction{font-size:14px!important;line-height:1.5;margin:0;color:#d9e2d9}
+.match-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px}
+.windows .match-status{font-size:14px!important;color:#e3ebe3;margin:12px 0}
+.match-bottom>span{font-size:13px;color:#b4beb4}
+.match-help{border-top:1px solid #ffffff20;color:#d0d9d0;font-size:14px}
+.match-help summary{min-height:44px;align-content:center;cursor:pointer}
+.windows .match-help p{font-size:14px!important;line-height:1.6}.match-help a{color:var(--p-action)}
+.match-win{position:absolute;inset:0;z-index:2;background:#162a17f7;border:1px solid #c6f19d;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:16px}
+.windows .match-win>svg{width:48px;height:48px}
+.windows #project-window .match-win h3{font:400 28px var(--font-display);color:var(--p-ink);margin:0}
+.windows .match-win p{font-size:16px!important;margin:0;color:#e3ebe3}
+.windows .match-win button{min-height:44px;padding:12px 24px;background:var(--p-action);color:var(--p-action-ink);border:1px solid var(--p-action);border-radius:8px}
+.windows .match-win button:last-child{background:none;color:var(--p-ink);border-color:#ffffff40}
+@container arcade (max-width:680px){.arcade-library{padding:0 24px 24px}.arcade-shelf{gap:16px}.game-tile-info{padding:16px}.match-heading{align-items:start;flex-direction:column;gap:16px;padding:16px 0}.match-controls{width:100%;justify-content:space-between}.match-playfield{grid-template-columns:1fr;gap:16px}.match-hud{grid-row:1;grid-template-columns:repeat(3,1fr);gap:12px;padding-bottom:16px;border-bottom:1px solid #ffffff20}.round-label,.round-instruction,.match-hud .match-progress{display:none}.match-hud strong{font-size:24px}.match-topbar small,.match-bottom>span{display:none}.match-board[data-pairs='12']{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container arcade (max-width:440px){.arcade-library{padding:0 16px 16px}.arcade-shelf{grid-template-columns:1fr;gap:24px}.game-cover{height:220px}.arcade-tag{display:none}.match-screen{padding:0 12px 12px}.match-board{gap:8px}.windows .match-topbar button{padding:8px}.match-topbar>span{font-size:13px}.match-controls{gap:8px}.windows .match-controls :is(select,button){padding:8px}.match-win{padding:12px;gap:12px}.windows #project-window .match-win h3{font-size:24px}}
+@container(max-width:420px){.windows .winbar{gap:0;padding-right:62px}.windows .winbar>button{min-width:29px;padding:4px}.windows .winbar .glyph{width:24px}.windows .winbar .system-tray #clock{min-width:0;font-size:10px;padding:2px}}
+@media(prefers-reduced-motion:reduce){.windows .arcade button,.match-card-inner,.memory-key-art{transition:none}.windows .arcade button:hover,.memory-tile:hover .memory-key-art{transform:none}}

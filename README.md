@@ -18,6 +18,8 @@ Drag to rotate the garden, scroll or pinch to zoom, and select an object on the 
 
 Inside the laptop, **Notepad** lets you write and download text, while **Sketchbook** provides drawing tools, an eraser, undo/redo, and PNG downloads. Saved documents stay in the same browser and appear in the laptop's file interface.
 
+Open **Games** from the desktop, taskbar, or Start menu to play **Memory Match**. Match painting cards on a 6-, 8-, or 12-pair board, track your moves, and beat your browser-saved best score for each board size. Returning to the game library, switching apps, or minimizing keeps the current board; closing Games starts a fresh session. 2048 is planned as the next game.
+
 The **Terminal** is a small interactive app with garden-themed commands. Try:
 
 ```text
@@ -70,6 +72,8 @@ Place the application behind HTTPS and set `ZEK_NOTES_DIR` to a private, persist
 | `zek-garden/dist/index.html` | Site entry point |
 | `zek-garden/dist/garden.js` | Three.js scene, flowers, lighting, camera, and desk interactions |
 | `zek-garden/dist/app.js` | Laptop apps, art book, research pages, navigation, and visitor-note form |
+| `zek-garden/dist/games.js` | Games library and Memory Match logic and interface |
+| `zek-garden/dist/games.css` | Scoped game layout, typography, card animation, and responsive styles |
 | `zek-garden/dist/style.css` | Base styles and responsive layout |
 | `zek-garden/dist/refinements.css` | Additional interface styling and animations |
 | `zek-garden/dist/project-data.json` | Project descriptions and repository links |
